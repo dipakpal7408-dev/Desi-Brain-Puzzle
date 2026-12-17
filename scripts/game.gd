@@ -18,6 +18,7 @@ var status_label: Label
 var level_label: Label
 var moves_label: Label
 var overlay: Control
+var next_button: Button
 
 func _ready() -> void:
     _make_world()
@@ -80,13 +81,24 @@ func _make_ui() -> void:
     status_label.add_theme_color_override("font_color", Color("#ffffff"))
     ui.add_child(status_label)
 
-    var next_button := Button.new()
+    var restart_button := Button.new()
+    restart_button.text = "↻ RESTART"
+    restart_button.anchor_left = 0.08
+    restart_button.anchor_right = 0.47
+    restart_button.anchor_top = 0.91
+    restart_button.anchor_bottom = 0.97
+    restart_button.add_theme_font_size_override("font_size", 20)
+    restart_button.pressed.connect(_restart_level)
+    ui.add_child(restart_button)
+
+    next_button = Button.new()
     next_button.text = "NEXT LEVEL  →"
-    next_button.anchor_left = 0.25
-    next_button.anchor_right = 0.75
+    next_button.anchor_left = 0.53
+    next_button.anchor_right = 0.92
     next_button.anchor_top = 0.91
     next_button.anchor_bottom = 0.97
-    next_button.add_theme_font_size_override("font_size", 22)
+    next_button.add_theme_font_size_override("font_size", 20)
+    next_button.disabled = true
     next_button.pressed.connect(_next_level)
     ui.add_child(next_button)
 
@@ -101,6 +113,7 @@ func _load_level() -> void:
     _build_board()
     _spawn_level_arrows()
     _update_ui()
+    next_button.disabled = true
     status_label.text = "Tap an arrow with a clear path to the edge."
 
 func _build_board() -> void:
@@ -172,6 +185,7 @@ func _on_arrow_selected(piece: ArrowPiece) -> void:
         _update_ui()
         if removed >= 12:
             status_label.text = "LEVEL COMPLETE! Press Next Level."
+            next_button.disabled = false
     else:
         status_label.text = "Blocked! Try another arrow."
         var tween := create_tween()
@@ -179,6 +193,9 @@ func _on_arrow_selected(piece: ArrowPiece) -> void:
         tween.tween_property(piece, "position:x", original.x + 0.10, 0.06)
         tween.tween_property(piece, "position:x", original.x - 0.10, 0.06)
         tween.tween_property(piece, "position:x", original.x, 0.06)
+
+func _restart_level() -> void:
+    _load_level()
 
 func _next_level() -> void:
     if removed < 12:
