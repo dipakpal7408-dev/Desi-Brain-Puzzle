@@ -1,0 +1,144 @@
+name: Build Live Web Game & Deploy GitHub Pages
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Godot 4.8 & Web/Android Export Templates
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          unzip -q Godot_v4.8-stable_linux.x86_64.zip
+          mv Godot_v4.8-stable_linux.x86_64 godot
+          chmod +x godot
+
+          wget -q https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.8.stable"
+          unzip -q -j Godot_v4.8-stable_export_templates.tpz \
+            "templates/web_nothreads_release.zip" \
+            "templates/web_nothreads_debug.zip" \
+            "templates/android_debug.apk" \
+            "templates/android_release.apk" \
+            -d "$HOME/.local/share/godot/export_templates/4.8.stable/"
+
+      - name: Generate temporary Web & Test-APK export presets
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          keytool -genkey -v -keystore /tmp/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          cat > "$HOME/.config/godot/editor_settings-4.8.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/java_sdk_path = "${JAVA_HOME}"
+          export/android/android_sdk_path = "${ANDROID_HOME}"
+          export/android/debug_keystore = "/tmp/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+
+          cat > export_presets.cfg <<EOF
+          [preset.0]
+          name="Web"
+          platform="Web"
+          runnable=true
+          advanced_options=false
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter=""
+          exclude_filter="tools/*,tests/*,docs/*"
+          export_path="site/play/index.html"
+          script_export_mode=2
+
+          [preset.0.options]
+          custom_template/debug=""
+          custom_template/release=""
+          variant/extensions_support=false
+          variant/thread_support=false
+          vram_texture_compression/for_desktop=true
+          vram_texture_compression/for_mobile=true
+          html/export_icon=true
+          html/custom_html_shell=""
+          html/head_include=""
+          html/canvas_resize_policy=2
+          html/focus_canvas_on_start=true
+          html/experimental_virtual_keyboard=false
+          progressive_web_app/enabled=false
+
+          [preset.1]
+          name="AndroidTestAPK"
+          platform="Android"
+          runnable=true
+          advanced_options=false
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter=""
+          exclude_filter="tools/*,tests/*,docs/*"
+          export_path="site/download/DesiBrainPuzzle3D.apk"
+          script_export_mode=2
+
+          [preset.1.options]
+          gradle_build/use_gradle_build=false
+          architectures/armeabi-v7a=true
+          architectures/arm64-v8a=true
+          version/code=1
+          version/name="1.0.0"
+          package/unique_name="com.desibrainpuzzle.game"
+          package/name="Desi Brain Puzzle 3D"
+          package/signed=true
+          launcher_icons/main_192x192="res://assets/icons/icon_192.png"
+          launcher_icons/adaptive_foreground_432x432="res://assets/icons/adaptive_foreground.png"
+          launcher_icons/adaptive_background_432x432="res://assets/icons/adaptive_background.png"
+          permissions/vibrate=true
+          keystore/debug="/tmp/debug.keystore"
+          keystore/debug_user="androiddebugkey"
+          keystore/debug_password="android"
+          EOF
+
+      - name: Import project & export Live Web Game
+        run: |
+          mkdir -p site/play site/download site/assets
+          ./godot --headless --path . --import --quit
+          ./godot --headless --path . --export-release "Web" site/play/index.html
+          cp docs/index.html site/index.html
+          cp docs/privacy-policy.html site/privacy-policy.html
+          cp assets/icons/app_icon_512.png site/assets/app_icon.png
+          cp docs/playstore/assets/feature_graphic_1024x500.png site/assets/feature_graphic.png
+
+      - name: Export Shareable Android Test APK
+        id: export_apk
+        continue-on-error: true
+        run: |
+          ./godot --headless --path . --export-debug "AndroidTestAPK" site/download/DesiBrainPuzzle3D.apk
+          ls -lh site/download/DesiBrainPuzzle3D.apk
+
+      - name: Remove temporary preset
+        run: rm -f export_presets.cfg
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: './site'
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
