@@ -253,6 +253,60 @@ def build_music_cyber(out_path: str) -> None:
     write_wav(out_path, buf * 0.72)
 
 
+def build_music_grandmaster(out_path: str) -> None:
+    """Epic Raag Darbari / Master Arena cinematic groove (16.0 seconds @ 120 BPM)."""
+    loop_sec = 16.0
+    buf = np.zeros(int(SR * loop_sec), dtype=np.float64)
+
+    # Deep royal C# / D minor tension drone
+    for f, g in [(69.30, 0.17), (103.83, 0.12), (138.59, 0.10)]:
+        t = np.linspace(0.0, loop_sec, len(buf), endpoint=False)
+        f_exact = round(f * loop_sec) / loop_sec
+        buf += g * np.sin(2.0 * np.pi * f_exact * t)
+
+    chords = [
+        (0.0, [138.59, 207.65, 261.63, 329.63]),
+        (4.0, [116.54, 174.61, 233.08, 311.13]),
+        (8.0, [130.81, 196.00, 261.63, 349.23]),
+        (12.0, [103.83, 155.56, 207.65, 277.18]),
+    ]
+    for start, freqs in chords:
+        for f in freqs:
+            add_looped(buf, start, synth_pad(f, 4.3), 0.065)
+
+    # Expressive rapid santoor motif
+    motif = [
+        (0.0, 554.37), (0.5, 659.25), (1.0, 622.25), (1.5, 554.37),
+        (2.0, 830.61), (2.5, 739.99), (3.0, 659.25), (3.5, 622.25),
+        (4.0, 466.16), (4.5, 554.37), (5.0, 622.25), (5.5, 698.46),
+        (6.0, 622.25), (6.5, 554.37), (7.0, 523.25), (7.5, 466.16),
+        (8.0, 523.25), (8.5, 622.25), (9.0, 698.46), (9.5, 783.99),
+        (10.0, 830.61), (10.5, 783.99), (11.0, 698.46), (11.5, 622.25),
+        (12.0, 554.37), (12.5, 622.25), (13.0, 659.25), (13.5, 830.61),
+        (14.0, 932.33), (14.5, 830.61), (15.0, 698.46), (15.5, 622.25),
+    ]
+    for sec, freq in motif:
+        add_looped(buf, sec, synth_pluck(freq, 1.15, 0.72), 0.14)
+
+    bayan = synth_bayan(0.24, 130.0, 56.0)
+    rim = synth_rim_tap(0.08)
+    for beat in range(32):
+        sec = beat * 0.5
+        if beat % 4 in (0, 3):
+            add_looped(buf, sec, bayan, 0.25)
+        elif beat % 2 == 1:
+            add_looped(buf, sec, rim, 0.15)
+        if beat % 4 == 2:
+            add_looped(buf, sec + 0.25, rim, 0.13)
+
+    buf = add_delay_loop(buf, 0.375, 0.30)
+    write_wav(out_path, buf * 0.72)
+
+
+def synth_sfx_step():
+    pass
+
+
 def build_sfx(out_dir: str) -> None:
     # 1. Arrow Escape: smooth upward glide + sparkle harmonic
     t = np.linspace(0.0, 0.28, int(SR * 0.28), endpoint=False)
@@ -350,9 +404,10 @@ def main() -> None:
     build_music_heritage(os.path.join(music_dir, "music_heritage.wav"))
     build_music_twilight(os.path.join(music_dir, "music_twilight.wav"))
     build_music_cyber(os.path.join(music_dir, "music_cyber.wav"))
+    build_music_grandmaster(os.path.join(music_dir, "music_grandmaster.wav"))
     build_sfx(sfx_dir)
 
-    print("Generated 3 seamless music loops + 10 SFX WAV files.")
+    print("Generated 4 seamless music loops + 10 SFX WAV files.")
 
 
 if __name__ == "__main__":

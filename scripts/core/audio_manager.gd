@@ -5,6 +5,7 @@ const MUSIC_TRACKS := {
 	"heritage": "res://assets/audio/music/music_heritage.wav",
 	"twilight": "res://assets/audio/music/music_twilight.wav",
 	"cyber": "res://assets/audio/music/music_cyber.wav",
+	"grandmaster": "res://assets/audio/music/music_grandmaster.wav",
 }
 
 const SFX_FILES := {

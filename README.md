@@ -2,22 +2,23 @@
 
 [![CI](https://github.com/dipakpal7408-dev/Desi-Brain-Puzzle/actions/workflows/ci.yml/badge.svg)](https://github.com/dipakpal7408-dev/Desi-Brain-Puzzle/actions/workflows/ci.yml)
 [![Godot 4](https://img.shields.io/badge/Godot-4.3%2B-478cbf?logo=godotengine&logoColor=white)](https://godotengine.org/)
-[![Levels](https://img.shields.io/badge/Levels-100%20Verified-ffb703)](scripts/levels/level_data.gd)
+[![Levels](https://img.shields.io/badge/Levels-200%20Verified-ffb703)](scripts/levels/level_data.gd)
 [![License: MIT](https://img.shields.io/badge/License-MIT-3ce68a.svg)](LICENSE)
 
-**Desi Brain Puzzle 3D** is a Play-Store-ready 3D arrow-escape logic game built with **Godot 4** (`GL Compatibility` for universal Android & desktop performance). Navigate 100 mathematically verified 3D puzzles across 5 cultural worlds with original Desi-fusion music, glassmorphic mobile UI, and complete Google Play publishing documentation.
+**Desi Brain Puzzle 3D** is a Play-Store-ready 3D arrow-escape logic game built with **Godot 4** (`GL Compatibility` for universal Android & desktop performance). Navigate **200 mathematically verified 3D puzzles across 10 cultural worlds** (including 100 Master/Expert `8x8` & `9x9` levels!) with original Desi-fusion music, heart-based survival & retry flow, glassmorphic mobile UI, and complete Google Play publishing documentation.
 
 ---
 
 ## Highlights
 
-- **100 Verified 3D Levels (`5 Worlds x 20 Arenas`)**:
+- **200 Verified 3D Levels (`10 Worlds x 20 Arenas`)**:
   1. **Jaipur Courtyard** *(Levels 1–20)* — Warm terracotta & brass, introduces **Stone Pillars** at Level 8
   2. **Varanasi Twilight** *(Levels 21–40)* — Indigo night & diya gold, introduces **Golden Key & Sealed Lock Arrows** at Level 21
   3. **Kerala Backwaters** *(Levels 41–60)* — Emerald jade & monsoon teal, introduces **Frost/Ice Arrows** at Level 41
   4. **Himalayan Zenith** *(Levels 61–80)* — Glacier cyan & aurora, `6x6` & `7x7` deep-chain puzzles
   5. **Cyber Rangoli** *(Levels 81–100)* — Midnight obsidian & neon, culminating in **Level 100: Chanakya Finale**
-  - Every 10th level (`10, 20, ..., 100`) is a **5-Heart Boss Arena**!
+  6–10. **Master & Grandmaster Worlds (`Levels 101–200`)** — **Konark Sun Vault**, **Ajanta Obsidian**, **Thar Mirage**, **Kailash Storm**, and **Aryabhata Singularity** (`8x8` & `9x9` dense arenas up to 53 arrows!)
+  - Every 10th level (`10, 20, ..., 200`) is a **5-Heart Boss Arena**, and **every level has Heart protection** (losing all hearts prompts instant **Retry** on that same level!).
 - **Tactile 3D Engine**:
   - Sculpted multi-part 3D arrows with glowing directional inlays, floating key halos, shattering padlock cages, and translucent ice shells
   - Rotating Desi mandala backdrop, ambient fireflies, and `CPUParticles3D` escape bursts

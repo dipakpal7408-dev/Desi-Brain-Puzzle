@@ -67,6 +67,7 @@ var win_next_btn: Button
 
 var fail_modal: PanelContainer
 var fail_reason_lbl: Label
+var fail_retry_btn: Button
 
 var settings_modal: PanelContainer
 var set_music_chk: CheckButton
@@ -138,8 +139,8 @@ func _build_home_screen() -> void:
 	top_hb.add_theme_constant_override("separation", 24)
 	top_bar.add_child(top_hb)
 
-	home_stars_lbl = _make_label("★ 0 / 300", 20, Color("#ffd25a"), true)
-	home_trophies_lbl = _make_label("🏆 0 / 10", 20, Color("#a5f2d6"), true)
+	home_stars_lbl = _make_label("★ 0 / 600", 20, Color("#ffd25a"), true)
+	home_trophies_lbl = _make_label("🏆 0 / 13", 20, Color("#a5f2d6"), true)
 	home_hints_lbl = _make_label("💡 5 Hints", 20, Color("#73e4ff"), true)
 	top_hb.add_child(home_stars_lbl)
 	top_hb.add_child(home_trophies_lbl)
@@ -162,7 +163,7 @@ func _build_home_screen() -> void:
 	var tag_panel := PanelContainer.new()
 	tag_panel.add_theme_stylebox_override("panel", UIStylesScript.card_glass(Color(1.0, 0.74, 0.24, 0.18), Color(1.0, 0.78, 0.30, 0.65), 14, 0))
 	tag_wrap.add_child(tag_panel)
-	var tag_lbl := _make_label("5 WORLDS  •  100 3D LEVELS", 15, Color("#ffd86b"), true)
+	var tag_lbl := _make_label("10 WORLDS  •  200 3D LEVELS", 15, Color("#ffd86b"), true)
 	tag_panel.add_child(tag_lbl)
 
 	var title_main := _make_label("DESI BRAIN", 46, Color.WHITE, true)
@@ -213,7 +214,7 @@ func _build_home_screen() -> void:
 	grid.add_theme_constant_override("v_separation", 12)
 	dock_vb.add_child(grid)
 
-	var btn_levels := _make_menu_btn("⊞  100 LEVELS")
+	var btn_levels := _make_menu_btn("⊞  200 LEVELS")
 	btn_levels.pressed.connect(func():
 		_tap_sfx()
 		show_levels()
@@ -286,33 +287,38 @@ func _build_levels_screen() -> void:
 	)
 	hdr.add_child(back_btn)
 
-	var ttl := _make_label("SELECT ARENA (1–100)", 24, Color.WHITE, true)
+	var ttl := _make_label("SELECT ARENA (1–200)", 23, Color.WHITE, true)
 	ttl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hdr.add_child(ttl)
 
-	levels_total_stars_lbl = _make_label("★ 0/300", 20, Color("#ffd25a"), true)
+	levels_total_stars_lbl = _make_label("★ 0/600", 20, Color("#ffd25a"), true)
 	hdr.add_child(levels_total_stars_lbl)
 
-	# World Tabs
-	var tabs_hb := HBoxContainer.new()
-	tabs_hb.add_theme_constant_override("separation", 8)
-	vb.add_child(tabs_hb)
+	# 10 World Tabs arranged cleanly in 2 rows of 5
+	var tabs_grid := GridContainer.new()
+	tabs_grid.columns = 5
+	tabs_grid.add_theme_constant_override("h_separation", 8)
+	tabs_grid.add_theme_constant_override("v_separation", 8)
+	vb.add_child(tabs_grid)
 
-	var short_names := ["W1\nJaipur", "W2\nVaranasi", "W3\nKerala", "W4\nHimalaya", "W5\nCyber"]
-	for w_idx in range(1, 6):
+	var short_names := [
+		"W1\nJaipur", "W2\nVaranasi", "W3\nKerala", "W4\nHimalaya", "W5\nCyber",
+		"W6\nKonark", "W7\nAjanta", "W8\nThar", "W9\nKailash", "W10\nBrahma"
+	]
+	for w_idx in range(1, 11):
 		var tb := Button.new()
 		tb.text = short_names[w_idx - 1]
 		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tb.custom_minimum_size = Vector2(0, 62)
-		tb.add_theme_font_size_override("font_size", 15)
+		tb.custom_minimum_size = Vector2(0, 56)
+		tb.add_theme_font_size_override("font_size", 14)
 		var captured_w := w_idx
 		tb.pressed.connect(func():
 			_tap_sfx()
 			selected_world_tab = captured_w
 			_refresh_levels_grid()
 		)
-		tabs_hb.add_child(tb)
+		tabs_grid.add_child(tb)
 		world_tab_buttons.append(tb)
 
 	world_banner_lbl = _make_label("World 1: Jaipur Courtyard • 0/60 ★", 19, Color("#9fd8ff"), true)
@@ -340,7 +346,7 @@ func _refresh_levels_grid() -> void:
 	if save_mgr == null:
 		return
 	var unlocked := save_mgr.get_unlocked_level()
-	levels_total_stars_lbl.text = "★ %d/300" % save_mgr.get_total_stars()
+	levels_total_stars_lbl.text = "★ %d/600" % save_mgr.get_total_stars()
 
 	var world_info := LevelDbScript.get_world(selected_world_tab)
 	var theme := ThemePaletteScript.get_world_theme(selected_world_tab)
@@ -661,7 +667,7 @@ func _build_win_modal() -> void:
 	win_next_btn.pressed.connect(func():
 		_tap_sfx()
 		_close_modals()
-		if current_hud_level < 100:
+		if current_hud_level < 200:
 			play_level_requested.emit(current_hud_level + 1)
 		else:
 			show_levels()
@@ -690,34 +696,36 @@ func _build_win_modal() -> void:
 
 
 func _build_fail_modal() -> void:
-	fail_modal = _make_modal_shell(0.30, 0.70)
+	fail_modal = _make_modal_shell(0.33, 0.67)
 	var vb := VBoxContainer.new()
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.add_theme_constant_override("separation", 16)
 	fail_modal.add_child(vb)
 
-	var ttl := _make_label("BOSS ARENA PAUSED", 29, Color("#ff6b8b"), true)
+	var ttl := _make_label("OUT OF HEARTS!", 30, Color("#ff6b8b"), true)
 	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(ttl)
 
-	fail_reason_lbl = _make_label("Out of Hearts! Try again carefully.", 19, Color("#dbe8ff"), false)
+	fail_reason_lbl = _make_label("All hearts lost! Tap Retry to play this level again.", 19, Color("#dbe8ff"), false)
 	fail_reason_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	fail_reason_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(fail_reason_lbl)
 
-	var retry_btn := Button.new()
-	retry_btn.text = "↻  RETRY BOSS LEVEL"
-	retry_btn.custom_minimum_size = Vector2(0, 66)
-	retry_btn.add_theme_font_size_override("font_size", 22)
-	UIStylesScript.apply_gold_button(retry_btn)
-	retry_btn.pressed.connect(func():
+	fail_retry_btn = Button.new()
+	fail_retry_btn.text = "↻  RETRY LEVEL"
+	fail_retry_btn.custom_minimum_size = Vector2(0, 68)
+	fail_retry_btn.add_theme_font_size_override("font_size", 22)
+	UIStylesScript.apply_gold_button(fail_retry_btn)
+	fail_retry_btn.pressed.connect(func():
 		_tap_sfx()
 		_close_modals()
 		restart_requested.emit()
 	)
-	vb.add_child(retry_btn)
+	vb.add_child(fail_retry_btn)
 
 	var lvls_btn := _make_menu_btn("⊞  LEVEL SELECT")
+	lvls_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lvls_btn.custom_minimum_size = Vector2(0, 56)
 	lvls_btn.pressed.connect(func():
 		_tap_sfx()
 		_close_modals()
@@ -851,7 +859,7 @@ func _build_guide_modal() -> void:
 		["2. Stone Pillars (Level 8+)", "Carved pillars permanently block arrows aimed through them. Route around pillars carefully."],
 		["3. Golden Keys & Seals (World 2+)", "Purple LOCK arrows cannot escape until you clear the gleaming Golden Key arrow(s) on the board."],
 		["4. Frost Arrows (World 3+)", "Ice-encased arrows show ICE xN. Escape other arrows to crack the frost layer by layer."],
-		["5. 3 Stars & Boss Arenas", "Zero mistakes earns 3 Stars + bonus Hints! Every 10th level is a Boss Arena with 5 Hearts."],
+		["5. Hearts, Retry & 3 Stars", "Every level gives you Hearts (3 standard, 4 Master, 5 Boss). If you lose all hearts from wrong taps, you must Retry the same level! Zero mistakes earns 3 Stars + bonus Hints."],
 	]
 	for c in cards:
 		var cp := PanelContainer.new()
@@ -961,7 +969,7 @@ func _build_privacy_modal() -> void:
 
 	var body := _make_label(
 		"Desi Brain Puzzle 3D (v1.0.0)\n\n"
-		+ "• 100% Offline Gameplay: All 100 levels, music, and SFX run locally on your device.\n"
+		+ "• 100% Offline Gameplay: All 200 levels across 10 worlds, music, and SFX run locally on your device.\n"
 		+ "• Zero Personal Data Collection: We do not collect, sell, or share your personal information, location, or device IDs.\n"
 		+ "• Local Saves Only: Your unlocked levels, stars, and audio settings are stored locally in app storage and can be cleared anytime via Reset Progress.\n"
 		+ "• No Ads / No Account Required.\n\n"
@@ -1062,7 +1070,7 @@ func _refresh_home() -> void:
 		if save_mgr.is_achievement_unlocked(def["id"]):
 			unlocked_achs += 1
 
-	home_stars_lbl.text = "★ %d / 300" % save_mgr.get_total_stars()
+	home_stars_lbl.text = "★ %d / 600" % save_mgr.get_total_stars()
 	home_trophies_lbl.text = "🏆 %d / %d" % [unlocked_achs, SaveManagerScript.ACHIEVEMENTS_DEF.size()]
 	home_hints_lbl.text = "💡 %d Hints" % save_mgr.get_hints_left()
 	home_play_btn.text = "▶  PLAY LEVEL %d" % cur
@@ -1119,14 +1127,14 @@ func update_hud_state(info: Dictionary) -> void:
 		s_txt += "★" if i < proj else "☆"
 	hud_stars_lbl.text = s_txt
 
-	hud_hearts_lbl.visible = is_boss
-	if is_boss:
-		var hl := int(info.get("hearts_left", 5))
-		var mh := int(info.get("max_hearts", 5))
-		var ht := ""
-		for i in range(mh):
-			ht += "♥" if i < hl else "♡"
-		hud_hearts_lbl.text = ht
+	hud_hearts_lbl.visible = true
+	var hl := int(info.get("hearts_left", 3))
+	var mh := int(info.get("max_hearts", 3))
+	var ht := ""
+	for i in range(mh):
+		ht += "♥" if i < hl else "♡"
+	hud_hearts_lbl.text = ht
+	hud_hearts_lbl.add_theme_color_override("font_color", Color("#ff2e4c") if hl <= 1 else Color("#ff5c8a"))
 
 	hud_undo_btn.disabled = not bool(info.get("can_undo", false))
 	if save_mgr != null:
@@ -1155,9 +1163,12 @@ func show_win_modal(result: Dictionary) -> void:
 	var combo := int(result.get("max_combo", 0))
 	var achs: Array = result.get("achievements", [])
 
-	if lvl == 100:
-		win_rank_lbl.text = "🏆 100/100 GRANDMASTER! 🏆"
-		win_next_btn.text = "ALL 100 LEVELS COMPLETE!"
+	if lvl == 200:
+		win_rank_lbl.text = "🔱 200/200 SINGULARITY! 🔱"
+		win_next_btn.text = "ALL 200 LEVELS MASTERED!"
+	elif lvl == 100:
+		win_rank_lbl.text = "🏆 100/100 LEGEND! MASTER MODE UNLOCKED!"
+		win_next_btn.text = "ENTER MASTER MODE (101)  →"
 	else:
 		if stars == 3:
 			win_rank_lbl.text = "CHANAKYA MIND!"
@@ -1206,6 +1217,8 @@ func show_win_modal(result: Dictionary) -> void:
 
 func show_fail_modal(reason: String) -> void:
 	fail_reason_lbl.text = reason
+	if fail_retry_btn != null:
+		fail_retry_btn.text = "↻  RETRY LEVEL %d" % current_hud_level
 	_open_modal(fail_modal)
 
 

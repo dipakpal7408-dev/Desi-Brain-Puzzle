@@ -13,7 +13,7 @@ Copy and paste these verified strings directly into **Google Play Console -> Gro
 - **Default Language**: `English (United States) - en-US` (optionally add `Hindi - hi-IN` localization later)
 - **Short Description** *(78 / 80 chars)*:
   ```
-  100 3D arrow-escape brain puzzles across 5 Desi worlds with relaxing music!
+  200 3D arrow-escape brain puzzles across 10 Desi worlds with relaxing music!
   ```
 - **App Category**: `Game` -> `Puzzle`
 - **Tags (up to 5)**: `Puzzle`, `Logic`, `Brain training`, `Offline`, `Single player`
@@ -23,28 +23,23 @@ Copy and paste these verified strings directly into **Google Play Console -> Gro
 ## 2. Full Description *(Ready to paste, < 4000 chars)*
 
 ```text
-Sharpen your logic and unwind with Desi Brain Puzzle 3D — a modern 3D arrow-escape brain teaser featuring 100 handcrafted, mathematically verified levels across 5 vibrant cultural worlds!
+Sharpen your logic and unwind with Desi Brain Puzzle 3D — a modern 3D arrow-escape brain teaser featuring 200 handcrafted, mathematically verified levels across 10 vibrant cultural worlds!
 
 Tap any 3D arrow with a clear path to launch it off the board. Peel away interlocking layers, route around carved Stone Pillars, free Golden Key arrows to shatter purple Seals, and crack crystalline Frost locks — all with smooth 3D orbit controls and soothing Desi-fusion music.
 
 WHY YOU'LL LOVE DESI BRAIN PUZZLE 3D
-• 100 PROGRESSIVE 3D LEVELS: Progress from quick 4x4 warm-ups in Jaipur Courtyard to intense 7x7 Boss Arenas in Cyber Rangoli. Every single level is verified 100% solvable.
-• 5 CULTURAL 3D WORLDS:
-  1. Jaipur Courtyard (Terracotta & Brass)
-  2. Varanasi Twilight (Indigo & Diya Gold)
-  3. Kerala Backwaters (Emerald & Monsoon)
-  4. Himalayan Zenith (Glacier & Aurora)
-  5. Cyber Rangoli (Obsidian & Neon)
+• 200 PROGRESSIVE 3D LEVELS: Progress from quick 4x4 warm-ups in Jaipur Courtyard to intense 8x8 & 9x9 Master Arenas in Aryabhata Singularity. Every single level is verified 100% solvable.
+• 10 CULTURAL & MASTER 3D WORLDS: Jaipur Courtyard, Varanasi Twilight, Kerala Backwaters, Himalayan Zenith, Cyber Rangoli, Konark Sun Vault, Ajanta Obsidian, Thar Mirage, Kailash Storm & Aryabhata Singularity.
 • TACTILE 3D PUZZLE MECHANICS:
   - Stone Pillars that block arrows and force creative routing
   - Golden Key & Sealed Lock arrows for multi-step strategy
   - Frost-encased Ice arrows that thaw layer by layer
-  - Boss Arenas every 10th level with 5-Heart precision challenges
-• RELAXING ORIGINAL MUSIC & CRISP SFX: Original Raag Bhupali, Raag Yaman, and Cyber Rangoli synth loops plus dynamic combo sound effects and subtle haptics.
-• SMART PLAYER TOOLS: Unlimited Undo, glowing 3D Hint Laser guides, 3-Star mastery rewards, and 10 unlockable in-game Trophies.
+  - Heart Survival & 20 Boss Arenas: Every mistake costs 1 Heart — run out of hearts and you must Retry!
+• RELAXING ORIGINAL MUSIC & CRISP SFX: 4 original Desi-fusion soundtracks plus dynamic combo sound effects and subtle haptics.
+• SMART PLAYER TOOLS: Unlimited Undo, glowing 3D Hint Laser guides, 3-Star mastery rewards, and 13 unlockable in-game Trophies.
 • 100% OFFLINE & AD-FREE: Play anywhere with zero internet required, zero forced ads, and zero personal data collection.
 
-How fast can you master all 100 arenas and claim the Chanakya Mind rank? Download Desi Brain Puzzle 3D today!
+How fast can you master all 200 arenas and claim the 200/200 Singularity rank? Download Desi Brain Puzzle 3D today!
 ```
 
 ---

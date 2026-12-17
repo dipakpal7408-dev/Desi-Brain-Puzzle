@@ -7,6 +7,7 @@ const LevelDbScript = preload("res://scripts/levels/level_data.gd")
 const MainScene = preload("res://scenes/main.tscn")
 
 var failures := 0
+var _failed_signal_count := 0
 
 
 func _assert(cond: bool, msg: String) -> void:
@@ -15,8 +16,12 @@ func _assert(cond: bool, msg: String) -> void:
 		printerr("[FAIL] ", msg)
 
 
+func _on_board_failed(_reason: String) -> void:
+	_failed_signal_count += 1
+
+
 func _initialize() -> void:
-	print("=== Desi Brain Puzzle 3D Automated Test Suite ===")
+	print("=== Desi Brain Puzzle 3D Automated Test Suite (200 Levels + Hearts Retry) ===")
 
 	# 1. Verify Main Scene boots cleanly without errors
 	var main_node = MainScene.instantiate()
@@ -33,9 +38,9 @@ func _initialize() -> void:
 		quit(1)
 		return
 
-	# 2. Verify AudioManager loaded all 3 music loops and 10 SFX
+	# 2. Verify AudioManager loaded all 4 music loops and 10 SFX
 	var am: AudioManagerScript = main_node.audio_mgr
-	_assert(am.music_streams.size() == 3, "Expected 3 music tracks, got %d" % am.music_streams.size())
+	_assert(am.music_streams.size() == 4, "Expected 4 music tracks, got %d" % am.music_streams.size())
 	_assert(am.sfx_streams.size() == 10, "Expected 10 SFX streams, got %d" % am.sfx_streams.size())
 	for k in am.music_streams.keys():
 		var st = am.music_streams[k]
@@ -43,11 +48,12 @@ func _initialize() -> void:
 			_assert(st.loop_mode == AudioStreamWAV.LOOP_FORWARD, "Music '%s' loop_mode not FORWARD" % k)
 			_assert(st.loop_end > 0, "Music '%s' loop_end invalid" % k)
 
-	# 3. Verify all 100 levels in BoardScene3D!
+	# 3. Verify all 200 levels in BoardScene3D!
 	var board: BoardSceneScript = main_node.board_3d
-	# Detach save_mgr during exhaustive test so user save_data.json isn't polluted
 	board.save_mgr = null
 	board.audio_mgr = null
+
+	_assert(LevelDbScript.TOTAL_LEVELS == 200, "Expected 200 levels, got %d" % LevelDbScript.TOTAL_LEVELS)
 
 	var passed_levels := 0
 	for lvl in range(1, LevelDbScript.TOTAL_LEVELS + 1):
@@ -56,10 +62,9 @@ func _initialize() -> void:
 		_assert(initial_count >= 5, "Level %d has too few arrows: %d" % [lvl, initial_count])
 
 		var safety := 0
-		while not board.arrows.is_empty() and safety < 200:
+		while not board.arrows.is_empty() and safety < 250:
 			safety += 1
 			var chosen = null
-			# Prefer key arrows first when clear
 			for p in board.arrows:
 				if board.can_arrow_escape(p)["ok"]:
 					chosen = p
@@ -76,8 +81,11 @@ func _initialize() -> void:
 		if cleared:
 			passed_levels += 1
 
-	# 4. Verify Undo, Hint, and Blocked Feedback on Level 25 (has Key + Locked + Pillars)
+	# 4. Verify Undo, Hint, and Heart Depletion -> Fail/Retry Flow on Normal Level 25 (3 Hearts)
+	board.level_failed.connect(_on_board_failed)
 	board.start_level(25)
+	_assert(board.max_hearts == 3 and board.hearts_left == 3, "Normal level 25 should start with 3 hearts")
+
 	var start_arrows := board.arrows.size()
 	_assert(board.show_hint(), "Hint should find a movable arrow on Level 25")
 	var valid_piece = null
@@ -92,19 +100,35 @@ func _initialize() -> void:
 		_assert(board.undo_last_move(), "undo_last_move should succeed")
 		_assert(board.arrows.size() == start_arrows, "Arrow count should restore after undo")
 
-	# Verify blocked arrow triggers mistake counter
 	var blocked_piece = null
 	for p in board.arrows:
 		if not board.can_arrow_escape(p)["ok"]:
 			blocked_piece = p
 			break
+	_assert(blocked_piece != null, "Expected at least 1 blocked arrow on Level 25")
 	if blocked_piece != null:
-		var prev_mistakes := board.mistakes
-		var res := board.attempt_select_arrow(blocked_piece)
-		_assert(not res, "Blocked arrow must return false")
-		_assert(board.mistakes == prev_mistakes + 1, "Blocked arrow must increment mistakes")
+		# 3 wrong taps -> 0 hearts -> level_failed emitted + gameplay locked until retry
+		_assert(not board.attempt_select_arrow(blocked_piece), "Wrong tap 1 returns false")
+		_assert(board.hearts_left == 2 and board.gameplay_active, "After 1 mistake: 2 hearts left")
+		_assert(not board.attempt_select_arrow(blocked_piece), "Wrong tap 2 returns false")
+		_assert(board.hearts_left == 1 and board.gameplay_active, "After 2 mistakes: 1 heart left")
+		_assert(not board.attempt_select_arrow(blocked_piece), "Wrong tap 3 returns false")
+		_assert(board.hearts_left == 0 and board.level_finished and not board.gameplay_active, "0 hearts must end level and lock gameplay")
+		_assert(_failed_signal_count == 1, "level_failed signal must emit when hearts hit 0")
 
-	# Clean up
+		# Verify Retry restarts the exact same level 25 cleanly!
+		board.restart_level()
+		_assert(board.current_level == 25, "Retry must stay on Level 25")
+		_assert(board.hearts_left == 3 and board.gameplay_active and not board.level_finished, "Retry must restore hearts and gameplay")
+
+	# 5. Verify Master Level 125 (4 Hearts) & Final Boss Level 200 (5 Hearts)
+	board.start_level(125)
+	_assert(board.max_hearts == 4 and board.hearts_left == 4, "Master level 125 should start with 4 hearts")
+	_assert(board.board_size == 8, "Level 125 should be 8x8")
+	board.start_level(200)
+	_assert(board.max_hearts == 5 and board.hearts_left == 5 and board.is_boss, "Boss level 200 should start with 5 hearts")
+	_assert(board.board_size == 9, "Level 200 should be 9x9")
+
 	main_node.queue_free()
 	await process_frame
 

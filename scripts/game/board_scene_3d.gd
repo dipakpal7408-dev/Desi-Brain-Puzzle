@@ -53,7 +53,8 @@ var pillar_cells: Dictionary = {}
 var total_arrows := 0
 var moves := 0
 var mistakes := 0
-var hearts_left := BOSS_MAX_HEARTS
+var max_hearts := 3
+var hearts_left := 3
 var combo := 0
 var max_combo := 0
 var undo_stack: Array = []
@@ -251,7 +252,8 @@ func _load_level_internal(level_num: int, is_showcase: bool) -> void:
 
 	moves = 0
 	mistakes = 0
-	hearts_left = BOSS_MAX_HEARTS
+	max_hearts = _max_hearts_for_level(current_level, is_boss)
+	hearts_left = max_hearts
 	combo = 0
 	max_combo = 0
 	undo_stack.clear()
@@ -319,6 +321,9 @@ func _apply_world_atmosphere() -> void:
 	ring_mat.albedo_color.a = 0.35
 	mandala_ring_outer.material_override = ring_mat
 	mandala_ring_inner.material_override = ring_mat
+	var ring_scale := clampf(float(board_size) / 6.0, 0.95, 1.48)
+	mandala_ring_outer.scale = Vector3(ring_scale, 1.0, ring_scale)
+	mandala_ring_inner.scale = Vector3(ring_scale, 1.0, ring_scale)
 
 
 func _build_board_arena() -> void:
@@ -389,9 +394,9 @@ func _apply_camera_transform() -> void:
 	if vp != null:
 		vp_size = vp.get_visible_rect().size
 	var aspect := maxf(0.45, vp_size.x / maxf(1.0, vp_size.y))
-	# Ensure wide 7x7 boards fit comfortably inside portrait mobile margins!
+	# Ensure wide 7x7, 8x8, and 9x9 boards fit comfortably inside portrait mobile margins!
 	var portrait_comp := clampf(0.80 / aspect, 1.0, 1.68)
-	var base_dist := (6.2 + float(board_size) * 1.60) * portrait_comp * cam_zoom
+	var base_dist := (6.2 + float(board_size) * 1.68) * portrait_comp * cam_zoom
 
 	cam_pivot.rotation_degrees = Vector3(cam_pitch_deg, cam_yaw_deg, 0.0)
 	camera.position = Vector3(0.0, 0.0, base_dist)
@@ -598,12 +603,11 @@ func attempt_select_arrow(piece) -> bool:
 			_handle_level_win()
 		return true
 	else:
-		# Blocked!
+		# Blocked! Every mistake costs 1 Heart on ALL levels.
 		moves += 1
 		mistakes += 1
 		combo = 0
-		if is_boss:
-			hearts_left = maxi(0, hearts_left - 1)
+		hearts_left = maxi(0, hearts_left - 1)
 
 		piece.play_blocked_feedback()
 		_shake_camera()
@@ -614,15 +618,17 @@ func attempt_select_arrow(piece) -> bool:
 				Input.vibrate_handheld(45)
 
 		var reason: String = check["reason"]
+		if hearts_left == 1:
+			reason += "  (Last Heart!)"
 		arrow_feedback.emit(reason, false)
 		_emit_state(reason)
 
-		if is_boss and hearts_left <= 0:
+		if hearts_left <= 0:
 			level_finished = true
 			gameplay_active = false
 			if audio_mgr != null:
 				audio_mgr.play_sfx("fail")
-			level_failed.emit("Out of Hearts in Boss Arena! Try again carefully.")
+			level_failed.emit("All hearts lost on Level %d! Tap Retry to play this level again." % current_level)
 		return false
 
 
@@ -736,6 +742,14 @@ func _shake_camera() -> void:
 	tw.tween_property(camera, "h_offset", orig, 0.04)
 
 
+func _max_hearts_for_level(lvl: int, boss: bool) -> int:
+	if boss:
+		return BOSS_MAX_HEARTS
+	if lvl > 100:
+		return 4
+	return 3
+
+
 func calculate_projected_stars() -> int:
 	if mistakes == 0:
 		return 3
@@ -776,7 +790,7 @@ func _emit_state(status_msg: String) -> void:
 		"moves": moves,
 		"mistakes": mistakes,
 		"hearts_left": hearts_left,
-		"max_hearts": BOSS_MAX_HEARTS,
+		"max_hearts": max_hearts,
 		"combo": combo,
 		"max_combo": max_combo,
 		"arrows_left": arrows.size(),
