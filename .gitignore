@@ -1,0 +1,16 @@
+# Godot
+.godot/
+.import/
+export.cfg
+export_presets.cfg
+
+# Android signing secrets
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+
+# IDE
+.vscode/
+.idea/
+.DS_Store
