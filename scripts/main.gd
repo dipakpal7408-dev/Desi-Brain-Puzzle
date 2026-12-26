@@ -10,25 +10,141 @@ var audio_mgr: AudioManagerScript
 var board_3d: BoardSceneScript
 var ui: MainUIScript
 
+var loading_layer: CanvasLayer
+var loading_progress: ProgressBar
+var loading_status: Label
+
 
 func _ready() -> void:
+	# Show the opening screen before initializing the game systems.
+	_create_loading_screen()
+	await get_tree().process_frame
+	_set_loading(8, "Preparing your puzzle world...")
+
+	# Load the player's real saved progress.
 	save_mgr = SaveManagerScript.new()
 	add_child(save_mgr)
+	_set_loading(25, "Loading saved progress...")
+	await get_tree().process_frame
 
+	# Initialize audio and apply the player's saved audio settings.
 	audio_mgr = AudioManagerScript.new()
 	add_child(audio_mgr)
 	_apply_audio_settings()
+	_set_loading(42, "Initializing music and sound...")
+	await get_tree().process_frame
 
+	# Build the actual 3D world and its showcase board.
 	board_3d = BoardSceneScript.new()
 	board_3d.bind_managers(save_mgr, audio_mgr)
 	add_child(board_3d)
+	_set_loading(76, "Building the 3D puzzle arena...")
+	await get_tree().process_frame
 
+	# Create the playable menus, level selector, HUD and dialogs.
 	ui = MainUIScript.new()
 	add_child(ui)
 	ui.bind_managers(save_mgr, audio_mgr)
-
 	_connect_signals()
-	board_3d.load_showcase()
+	_set_loading(94, "Preparing menus and game controls...")
+	await get_tree().process_frame
+
+	# The game is ready. Reveal the home screen.
+	_set_loading(100, "Ready! Have fun.")
+	await get_tree().create_timer(0.18).timeout
+	await _close_loading_screen()
+
+
+func _create_loading_screen() -> void:
+	loading_layer = CanvasLayer.new()
+	loading_layer.layer = 100
+	add_child(loading_layer)
+
+	var background := ColorRect.new()
+	background.color = Color("#080f22")
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	loading_layer.add_child(background)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.add_child(center)
+
+	var content := VBoxContainer.new()
+	content.custom_minimum_size = Vector2(570, 0)
+	content.add_theme_constant_override("separation", 18)
+	center.add_child(content)
+
+	var emblem := Label.new()
+	emblem.text = "✦"
+	emblem.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	emblem.add_theme_font_size_override("font_size", 76)
+	emblem.add_theme_color_override("font_color", Color("#ffd36b"))
+	content.add_child(emblem)
+
+	var title := Label.new()
+	title.text = "DESI BRAIN"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 43)
+	title.add_theme_color_override("font_color", Color.WHITE)
+	title.add_theme_color_override("font_shadow_color", Color("#42d6ff"))
+	title.add_theme_constant_override("shadow_offset_y", 2)
+	content.add_child(title)
+
+	var subtitle := Label.new()
+	subtitle.text = "PUZZLE 3D"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_font_size_override("font_size", 28)
+	subtitle.add_theme_color_override("font_color", Color("#42d6ff"))
+	content.add_child(subtitle)
+
+	var tagline := Label.new()
+	tagline.text = "100 LEVELS  •  5 WORLDS  •  ONE SHARP MIND"
+	tagline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tagline.add_theme_font_size_override("font_size", 14)
+	tagline.add_theme_color_override("font_color", Color("#b8c9e8"))
+	content.add_child(tagline)
+
+	var spacer := Control.new()
+	spacer.custom_minimum_size.y = 34
+	content.add_child(spacer)
+
+	loading_status = Label.new()
+	loading_status.text = "Starting game..."
+	loading_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	loading_status.add_theme_font_size_override("font_size", 17)
+	loading_status.add_theme_color_override("font_color", Color("#e7efff"))
+	content.add_child(loading_status)
+
+	loading_progress = ProgressBar.new()
+	loading_progress.min_value = 0
+	loading_progress.max_value = 100
+	loading_progress.value = 0
+	loading_progress.show_percentage = true
+	loading_progress.custom_minimum_size = Vector2(0, 22)
+	content.add_child(loading_progress)
+
+	var footer := Label.new()
+	footer.text = "MADE FOR PUZZLE LOVERS"
+	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	footer.add_theme_font_size_override("font_size", 12)
+	footer.add_theme_color_override("font_color", Color("#7185aa"))
+	content.add_child(footer)
+
+
+func _set_loading(percent: float, message: String) -> void:
+	if loading_progress != null:
+		loading_progress.value = percent
+	if loading_status != null:
+		loading_status.text = message
+
+
+func _close_loading_screen() -> void:
+	if not is_instance_valid(loading_layer):
+		return
+	var fade := create_tween()
+	fade.tween_property(loading_layer, "modulate:a", 0.0, 0.35)
+	await fade.finished
+	loading_layer.queue_free()
 
 
 func _connect_signals() -> void:
