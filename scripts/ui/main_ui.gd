@@ -14,6 +14,8 @@ signal undo_requested()
 signal hint_requested()
 signal camera_reset_requested()
 signal settings_changed()
+signal update_check_requested()
+signal notification_permission_requested()
 
 var save_mgr: SaveManagerScript
 var audio_mgr: AudioManagerScript
@@ -786,6 +788,20 @@ func _build_settings_modal() -> void:
 			save_mgr.set_setting("haptics_enabled", v)
 	)
 	vb.add_child(set_haptic_chk)
+
+	var update_btn := _make_menu_btn("⬇  CHECK FOR UPDATES")
+	update_btn.pressed.connect(func():
+		_tap_sfx()
+		update_check_requested.emit()
+	)
+	vb.add_child(update_btn)
+
+	var notify_btn := _make_menu_btn("🔔  ENABLE NOTIFICATIONS")
+	notify_btn.pressed.connect(func():
+		_tap_sfx()
+		notification_permission_requested.emit()
+	)
+	vb.add_child(notify_btn)
 
 	var priv_btn := _make_menu_btn("📜  PRIVACY POLICY & ABOUT")
 	priv_btn.pressed.connect(func():
