@@ -1,6 +1,6 @@
 {
-  "version": "1.0.1",
+  "version": "1.0.0",
   "apk_url": "https://github.com/dipakpal7408-dev/Desi-Brain-Puzzle/releases/latest/download/DesiBrainPuzzle.apk",
   "force_update": false,
-  "notes": "Performance improvements and bug fixes."
+  "notes": "First public APK release."
 }
