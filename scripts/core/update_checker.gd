@@ -5,6 +5,7 @@ extends Node
 const MANIFEST_URL := "https://raw.githubusercontent.com/dipakpal7408-dev/Desi-Brain-Puzzle/main/latest.json"
 
 var http: HTTPRequest
+var show_manual_result := false
 
 func _ready() -> void:
 	http = HTTPRequest.new()
@@ -12,7 +13,8 @@ func _ready() -> void:
 	add_child(http)
 	http.request_completed.connect(_on_manifest_received)
 
-func check_for_updates() -> void:
+func check_for_updates(manual: bool = false) -> void:
+	show_manual_result = manual
 	if OS.has_feature("editor"):
 		return
 	var error := http.request(MANIFEST_URL)
@@ -30,6 +32,9 @@ func _on_manifest_received(result: int, response_code: int, _headers: PackedStri
 	var current_version := str(ProjectSettings.get_setting("application/config/version", "1.0.0"))
 	var latest_version := str(parsed.get("version", current_version))
 	if not _is_newer_version(latest_version, current_version):
+		if show_manual_result:
+			_show_info_dialog("You're up to date", "Desi Brain Puzzle 3D v%s is the latest available version." % current_version)
+		show_manual_result = false
 		return
 
 	var apk_url := str(parsed.get("apk_url", "")).strip_edges()
@@ -37,6 +42,7 @@ func _on_manifest_received(result: int, response_code: int, _headers: PackedStri
 		push_warning("Update manifest has no valid APK URL.")
 		return
 
+	show_manual_result = false
 	_show_update_dialog(
 		latest_version,
 		str(parsed.get("notes", "Bug fixes and improvements.")),
@@ -70,3 +76,11 @@ func _show_update_dialog(version: String, notes: String, apk_url: String, force:
 	)
 	add_child(dialog)
 	dialog.popup_centered(Vector2i(580, 420))
+
+
+func _show_info_dialog(title_text: String, message: String) -> void:
+	var dialog := AcceptDialog.new()
+	dialog.title = title_text
+	dialog.dialog_text = message
+	add_child(dialog)
+	dialog.popup_centered(Vector2i(520, 220))
