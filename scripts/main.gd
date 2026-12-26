@@ -4,7 +4,7 @@ const SaveManagerScript = preload("res://scripts/core/save_manager.gd")
 const AudioManagerScript = preload("res://scripts/core/audio_manager.gd")
 const BoardSceneScript = preload("res://scripts/game/board_scene_3d.gd")
 const MainUIScript = preload("res://scripts/ui/main_ui.gd")
-const UpdateCheckerScript = preload("res://scripts/core/update_checker.gd')
+const UpdateCheckerScript = preload("res://scripts/core/update_checker.gd")
 
 var save_mgr: SaveManagerScript
 var audio_mgr: AudioManagerScript
@@ -57,6 +57,7 @@ func _ready() -> void:
 
 	# Check the hosted release manifest for a newer APK.
 	var update_checker = UpdateCheckerScript.new()
+	update_checker.name = "UpdateChecker"
 	add_child(update_checker)
 	update_checker.check_for_updates()
 
@@ -179,6 +180,8 @@ func _connect_signals() -> void:
 		board_3d.reset_camera()
 	)
 	ui.settings_changed.connect(_apply_audio_settings)
+	ui.update_check_requested.connect(_check_for_updates_manually)
+	ui.notification_permission_requested.connect(_request_notification_permission)
 
 	board_3d.state_changed.connect(ui.update_hud_state)
 	board_3d.arrow_feedback.connect(ui.show_toast)
@@ -190,6 +193,27 @@ func _connect_signals() -> void:
 				ui.show_toast("🏆 Trophy Unlocked: %s!" % def["title"], true)
 				break
 	)
+
+
+func _check_for_updates_manually() -> void:
+	var checker := get_node_or_null("UpdateChecker")
+	if checker != null:
+		checker.check_for_updates(true)
+
+
+func _request_notification_permission() -> void:
+	if not OS.has_feature("android"):
+		ui.show_toast("Notification permission is available in the Android APK.", false)
+		return
+	var granted := OS.request_permissions()
+	if granted:
+		ui.show_toast("Android permissions request completed. Check app notification settings if alerts remain blocked.", true)
+	else:
+		var dialog := AcceptDialog.new()
+		dialog.title = "Enable notifications"
+		dialog.dialog_text = "If Android has blocked notifications, open Settings > Apps > Desi Brain Puzzle 3D > Notifications and allow them."
+		add_child(dialog)
+		dialog.popup_centered(Vector2i(560, 260))
 
 
 func _apply_audio_settings() -> void:
