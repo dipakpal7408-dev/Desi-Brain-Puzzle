@@ -4,6 +4,7 @@ const SaveManagerScript = preload("res://scripts/core/save_manager.gd")
 const AudioManagerScript = preload("res://scripts/core/audio_manager.gd")
 const BoardSceneScript = preload("res://scripts/game/board_scene_3d.gd")
 const MainUIScript = preload("res://scripts/ui/main_ui.gd")
+const UpdateCheckerScript = preload("res://scripts/core/update_checker.gd')
 
 var save_mgr: SaveManagerScript
 var audio_mgr: AudioManagerScript
@@ -53,6 +54,11 @@ func _ready() -> void:
 	_set_loading(100, "Ready! Have fun.")
 	await get_tree().create_timer(0.18).timeout
 	await _close_loading_screen()
+
+	# Check the hosted release manifest for a newer APK.
+	var update_checker = UpdateCheckerScript.new()
+	add_child(update_checker)
+	update_checker.check_for_updates()
 
 
 func _create_loading_screen() -> void:
