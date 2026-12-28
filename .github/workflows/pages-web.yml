@@ -46,22 +46,17 @@ jobs:
           KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
           KEYSTORE_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
         run: |
-          mkdir -p "$HOME/.config/godot"
+          mkdir -p "$HOME/.config/godot" /tmp/site/play /tmp/site/download /tmp/site/assets
           if [ -n "$KEYSTORE_P12_B64" ] && [ -n "$KEYSTORE_PASS" ]; then
             echo "$KEYSTORE_P12_B64" | base64 -d > /tmp/release.p12
             keytool -importkeystore \
               -srckeystore /tmp/release.p12 -srcstoretype PKCS12 -srcstorepass "$KEYSTORE_PASS" \
               -destkeystore /tmp/release.jks -deststoretype JKS -deststorepass "$KEYSTORE_PASS" \
               -destkeypass "$KEYSTORE_PASS" -noprompt
-            REL_KS="/tmp/release.jks"
-            REL_USER="${KEYSTORE_ALIAS:-desibrain}"
-            REL_PASS="$KEYSTORE_PASS"
+            keytool -list -keystore /tmp/release.jks -storepass "$KEYSTORE_PASS" -alias "${KEYSTORE_ALIAS:-desibrain}"
             echo "USE_RELEASE_SIGNING=true" >> "$GITHUB_ENV"
           else
             keytool -genkey -v -keystore /tmp/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-            REL_KS="/tmp/debug.keystore"
-            REL_USER="androiddebugkey"
-            REL_PASS="android"
             echo "USE_RELEASE_SIGNING=false" >> "$GITHUB_ENV"
           fi
 
@@ -76,9 +71,9 @@ jobs:
           ver_name = str(manifest.get("version", "1.1.0"))
           ver_code = int(manifest.get("version_code", 2))
 
-          use_rel = os.environ.get("USE_RELEASE_SIGNING") == "true"
+          use_rel = os.path.exists("/tmp/release.jks")
           rel_ks = "/tmp/release.jks" if use_rel else "/tmp/debug.keystore"
-          rel_user = os.environ.get("KEYSTORE_ALIAS", "desibrain") if use_rel else "androiddebugkey"
+          rel_user = (os.environ.get("KEYSTORE_ALIAS") or "desibrain") if use_rel else "androiddebugkey"
           rel_pass = os.environ.get("KEYSTORE_PASS", "android") if use_rel else "android"
 
           es = f'''[gd_resource type="EditorSettings" format=3]
@@ -105,7 +100,7 @@ jobs:
           export_filter="all_resources"
           include_filter=""
           exclude_filter="tools/*,tests/*,docs/*"
-          export_path="site/play/index.html"
+          export_path="/tmp/site/play/index.html"
           script_export_mode=2
 
           [preset.0.options]
@@ -135,7 +130,7 @@ jobs:
           export_filter="all_resources"
           include_filter=""
           exclude_filter="tools/*,tests/*,docs/*"
-          export_path="site/download/DesiBrainPuzzle3D.apk"
+          export_path="/tmp/site/download/DesiBrainPuzzle3D.apk"
           script_export_mode=2
 
           [preset.1.options]
@@ -169,28 +164,27 @@ jobs:
 
       - name: Import project & export Live Web Game
         run: |
-          mkdir -p site/play site/download site/assets
           ./godot --headless --path . --import --quit
-          ./godot --headless --path . --export-release "Web" site/play/index.html
-          grep -q 'const GODOT_CONFIG =' site/play/index.html
-          ! grep -q '\$GODOT_' site/play/index.html
-          cp docs/index.html site/index.html
-          cp docs/privacy-policy.html site/privacy-policy.html
-          cp latest.json site/latest.json
-          cp assets/icons/app_icon_512.png site/assets/app_icon.png
-          cp assets/ui/loading_showcase.png site/assets/loading_showcase.png
-          cp assets/ui/loading_showcase.png site/play/loading_showcase.png
-          cp docs/playstore/assets/feature_graphic_1024x500.png site/assets/feature_graphic.png
+          ./godot --headless --path . --export-release "Web" /tmp/site/play/index.html
+          grep -q 'const GODOT_CONFIG =' /tmp/site/play/index.html
+          ! grep -q '\$GODOT_' /tmp/site/play/index.html
+          cp docs/index.html /tmp/site/index.html
+          cp docs/privacy-policy.html /tmp/site/privacy-policy.html
+          cp latest.json /tmp/site/latest.json
+          cp assets/icons/app_icon_512.png /tmp/site/assets/app_icon.png
+          cp assets/ui/loading_showcase.png /tmp/site/assets/loading_showcase.png
+          cp assets/ui/loading_showcase.png /tmp/site/play/loading_showcase.png
+          cp docs/playstore/assets/feature_graphic_1024x500.png /tmp/site/assets/feature_graphic.png
 
       - name: Export Persistently-Signed Android APK
         run: |
           if [ "$USE_RELEASE_SIGNING" = "true" ]; then
-            ./godot --headless --path . --export-release "AndroidAPK" site/download/DesiBrainPuzzle3D.apk
+            ./godot --headless --path . --export-release "AndroidAPK" /tmp/site/download/DesiBrainPuzzle3D.apk
           else
-            ./godot --headless --path . --export-debug "AndroidAPK" site/download/DesiBrainPuzzle3D.apk
+            ./godot --headless --path . --export-debug "AndroidAPK" /tmp/site/download/DesiBrainPuzzle3D.apk
           fi
-          ls -lh site/download/DesiBrainPuzzle3D.apk
-          cp site/download/DesiBrainPuzzle3D.apk /tmp/DesiBrainPuzzle.apk
+          ls -lh /tmp/site/download/DesiBrainPuzzle3D.apk
+          cp /tmp/site/download/DesiBrainPuzzle3D.apk /tmp/DesiBrainPuzzle.apk
           python3 - <<'PY'
           import zipfile
           data = zipfile.ZipFile("/tmp/DesiBrainPuzzle.apk").read("AndroidManifest.xml")
@@ -220,7 +214,7 @@ jobs:
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: './site'
+          path: '/tmp/site'
 
       - name: Deploy to GitHub Pages
         id: deployment
