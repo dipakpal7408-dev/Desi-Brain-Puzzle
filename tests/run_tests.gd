@@ -134,6 +134,19 @@ func _initialize() -> void:
 	_assert(board.max_hearts == 5 and board.hearts_left == 5 and board.is_boss, "Boss level 200 should start with 5 hearts")
 	_assert(board.board_size == 9, "Level 200 should be 9x9")
 
+	# 6. Verify UpdateChecker version comparator & manifest parsing
+	var uc = main_node.update_checker
+	_assert(uc != null, "UpdateChecker not initialized on Main")
+	_assert(uc.compare_versions("1.2.0", "1.1.0") == 1, "1.2.0 must be newer than 1.1.0")
+	_assert(uc.compare_versions("1.1.0", "1.1.0") == 0, "1.1.0 must equal 1.1.0")
+	_assert(uc.compare_versions("1.0.9", "1.1.0") == -1, "1.0.9 must be older than 1.1.0")
+	var sample_manifest := '{"version":"9.9.9","apk_url":"https://github.com/dipakpal7408-dev/Desi-Brain-Puzzle/releases/latest/download/DesiBrainPuzzle.apk","notes":"New Boss Pack","force_update":false}'.to_utf8_buffer()
+	var parsed_up: Dictionary = uc.process_manifest_bytes(sample_manifest)
+	_assert(bool(parsed_up.get("has_update", false)), "UpdateChecker must detect newer manifest 9.9.9")
+	main_node.ui.show_update_available_modal(parsed_up)
+	_assert(main_node.ui.update_modal.visible, "Update modal must open when newer version detected")
+	main_node.ui._close_modals()
+
 	main_node.queue_free()
 	await process_frame
 

@@ -15,6 +15,7 @@ signal hint_requested()
 signal camera_reset_requested()
 signal settings_changed()
 signal update_check_requested()
+signal update_download_requested(apk_url: String)
 signal notification_permission_requested()
 
 var save_mgr: SaveManagerScript
@@ -33,6 +34,7 @@ var home_trophies_lbl: Label
 var home_hints_lbl: Label
 var home_play_btn: Button
 var home_world_sub: Label
+var home_update_btn: Button
 
 # Levels references
 var selected_world_tab := 1
@@ -87,6 +89,14 @@ var ach_stats_lbl: Label
 
 var privacy_modal: PanelContainer
 var exit_modal: PanelContainer
+var update_modal: PanelContainer
+var update_title_lbl: Label
+var update_version_lbl: Label
+var update_notes_lbl: Label
+var update_now_btn: Button
+var update_later_btn: Button
+var _pending_update_url := ""
+var _pending_update_force := false
 
 var current_hud_level := 1
 
@@ -147,6 +157,25 @@ func _build_home_screen() -> void:
 	top_hb.add_child(home_stars_lbl)
 	top_hb.add_child(home_trophies_lbl)
 	top_hb.add_child(home_hints_lbl)
+
+	# Direct Update pill on left side (symmetrical to Privacy Policy on right)
+	home_update_btn = Button.new()
+	var ver_str := str(ProjectSettings.get_setting("application/config/version", "1.1.0"))
+	home_update_btn.text = "↻ Update (v%s)" % ver_str
+	home_update_btn.anchor_left = 0.0
+	home_update_btn.anchor_right = 0.0
+	home_update_btn.anchor_top = 0.088
+	home_update_btn.anchor_bottom = 0.088
+	home_update_btn.offset_left = 18
+	home_update_btn.offset_right = 205
+	home_update_btn.offset_bottom = 36
+	home_update_btn.add_theme_font_size_override("font_size", 14)
+	UIStylesScript.apply_secondary_button(home_update_btn, Color(0.30, 0.78, 1.0, 0.42))
+	home_update_btn.pressed.connect(func():
+		_tap_sfx()
+		update_check_requested.emit()
+	)
+	home_panel.add_child(home_update_btn)
 
 	# Side Privacy Policy pill on right edge (always easily reachable!)
 	var home_priv_btn := Button.new()
@@ -630,6 +659,7 @@ func _build_modals() -> void:
 	_build_achievements_modal()
 	_build_privacy_modal()
 	_build_exit_modal()
+	_build_update_modal()
 
 
 func _make_modal_shell(height_top: float = 0.22, height_bot: float = 0.78) -> PanelContainer:
@@ -825,6 +855,10 @@ func _build_settings_modal() -> void:
 	)
 	vb.add_child(set_haptic_chk)
 
+	var ver_lbl := _make_label("Version: v%s  •  com.desibrainpuzzle.game" % str(ProjectSettings.get_setting("application/config/version", "1.1.0")), 13, Color("#8aa4d0"), false)
+	ver_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(ver_lbl)
+
 	var update_btn := _make_menu_btn("⬇  CHECK FOR UPDATES")
 	update_btn.pressed.connect(func():
 		_tap_sfx()
@@ -1012,7 +1046,7 @@ func _build_privacy_modal() -> void:
 	vb.add_child(ttl)
 
 	var body := _make_label(
-		"Desi Brain Puzzle 3D (v1.0.0)\n\n"
+		"Desi Brain Puzzle 3D (v%s)\n\n" % str(ProjectSettings.get_setting("application/config/version", "1.1.0"))
 		+ "• 100% Offline Gameplay: All 200 levels across 10 worlds, music, and SFX run locally on your device.\n"
 		+ "• Zero Personal Data Collection: We do not collect, sell, or share your personal information, location, or device IDs.\n"
 		+ "• Local Saves Only: Your unlocked levels, stars, and audio settings are stored locally in app storage and can be cleared anytime via Reset Progress.\n"
@@ -1038,6 +1072,102 @@ func _build_privacy_modal() -> void:
 
 func open_privacy_dialog() -> void:
 	_open_modal(privacy_modal)
+
+
+func _build_update_modal() -> void:
+	update_modal = _make_modal_shell(0.29, 0.71)
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 12)
+	update_modal.add_child(vb)
+
+	update_title_lbl = _make_label("NEW UPDATE AVAILABLE!", 25, Color("#3ce68a"), true)
+	update_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(update_title_lbl)
+
+	update_version_lbl = _make_label("v1.0.0  →  v1.1.0", 20, Color("#ffd452"), true)
+	update_version_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(update_version_lbl)
+
+	var notes_panel := PanelContainer.new()
+	notes_panel.custom_minimum_size = Vector2(0, 118)
+	notes_panel.add_theme_stylebox_override("panel", UIStylesScript.card_glass(Color(0.10, 0.15, 0.30, 0.85), Color(0.42, 0.84, 1.0, 0.25), 14, 0))
+	vb.add_child(notes_panel)
+
+	update_notes_lbl = _make_label("What's new...", 16, Color("#dbe8ff"), false)
+	update_notes_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	update_notes_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	notes_panel.add_child(update_notes_lbl)
+
+	var safe_lbl := _make_label("Installs over your existing app — your levels, stars & trophies stay safe!", 14, Color("#9fe4ff"), false)
+	safe_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	safe_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(safe_lbl)
+
+	update_now_btn = Button.new()
+	update_now_btn.text = "⬇  DOWNLOAD & UPDATE NOW"
+	update_now_btn.custom_minimum_size = Vector2(0, 62)
+	update_now_btn.add_theme_font_size_override("font_size", 20)
+	UIStylesScript.apply_primary_button(update_now_btn, Color("#3ce68a"))
+	update_now_btn.pressed.connect(func():
+		_tap_sfx()
+		update_download_requested.emit(_pending_update_url)
+		if not _pending_update_force:
+			_close_modals()
+	)
+	vb.add_child(update_now_btn)
+
+	update_later_btn = _make_menu_btn("LATER")
+	update_later_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	update_later_btn.custom_minimum_size = Vector2(0, 50)
+	update_later_btn.pressed.connect(func():
+		_tap_sfx()
+		_close_modals()
+	)
+	vb.add_child(update_later_btn)
+
+
+func show_update_available_modal(info: Dictionary) -> void:
+	var new_ver := str(info.get("version", ""))
+	var cur_ver := str(info.get("current_version", ""))
+	var notes := str(info.get("notes", "Bug fixes and new content."))
+	_pending_update_url = str(info.get("apk_url", ""))
+	_pending_update_force = bool(info.get("force_update", false))
+
+	if home_update_btn != null:
+		home_update_btn.text = "⬇ UPDATE v%s!" % new_ver
+		UIStylesScript.apply_primary_button(home_update_btn, Color("#3ce68a"))
+
+	update_title_lbl.text = "NEW UPDATE AVAILABLE!"
+	update_version_lbl.text = "v%s  →  v%s" % [cur_ver, new_ver]
+	update_notes_lbl.text = "What's New:\n" + notes
+	update_now_btn.text = "⬇  DOWNLOAD & UPDATE v%s" % new_ver
+	update_later_btn.visible = not _pending_update_force
+	_open_modal(update_modal)
+
+
+func show_up_to_date_modal(current_version: String) -> void:
+	_pending_update_url = "https://github.com/dipakpal7408-dev/Desi-Brain-Puzzle/releases/latest/download/DesiBrainPuzzle.apk"
+	_pending_update_force = false
+	update_title_lbl.text = "YOU'RE UP TO DATE!"
+	update_version_lbl.text = "Installed: v%s" % current_version
+	update_notes_lbl.text = "You already have the latest version of Desi Brain Puzzle 3D with all 200 levels, realistic 3D shadows, and Desi-fusion music."
+	update_now_btn.text = "⬇  RE-DOWNLOAD APK"
+	update_later_btn.visible = true
+	update_later_btn.text = "OK, CLOSE"
+	_open_modal(update_modal)
+
+
+func show_web_update_modal(current_version: String, apk_url: String) -> void:
+	_pending_update_url = apk_url
+	_pending_update_force = false
+	update_title_lbl.text = "LIVE WEB VERSION"
+	update_version_lbl.text = "Active Build: v%s" % current_version
+	update_notes_lbl.text = "The browser version automatically loads the latest update every time you open the link.\n\nTap below if you want to download the Android APK installer for your phone:"
+	update_now_btn.text = "⬇  DOWNLOAD ANDROID APK"
+	update_later_btn.visible = true
+	update_later_btn.text = "CLOSE"
+	_open_modal(update_modal)
 
 
 func _build_exit_modal() -> void:
@@ -1291,6 +1421,9 @@ func handle_back_button() -> void:
 			_open_modal(settings_modal)
 		elif exit_modal.visible:
 			_close_modals()
+		elif update_modal.visible:
+			if not _pending_update_force:
+				_close_modals()
 		elif not win_modal.visible and not fail_modal.visible:
 			_close_modals()
 		return

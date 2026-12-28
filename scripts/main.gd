@@ -10,6 +10,7 @@ var save_mgr: SaveManagerScript
 var audio_mgr: AudioManagerScript
 var board_3d: BoardSceneScript
 var ui: MainUIScript
+var update_checker: UpdateCheckerScript
 
 var loading_layer: CanvasLayer
 var loading_root: Control
@@ -60,10 +61,14 @@ func _ready() -> void:
 	await _close_loading_screen()
 
 	# Check the hosted release manifest for a newer APK.
-	var update_checker = UpdateCheckerScript.new()
+	update_checker = UpdateCheckerScript.new()
 	update_checker.name = "UpdateChecker"
 	add_child(update_checker)
-	update_checker.check_for_updates()
+	update_checker.update_available.connect(_on_update_available)
+	update_checker.up_to_date.connect(_on_up_to_date)
+	update_checker.check_failed.connect(_on_update_check_failed)
+	update_checker.web_platform_notice.connect(_on_web_update_notice)
+	update_checker.check_for_updates(false)
 
 
 func _create_loading_screen() -> void:
@@ -267,6 +272,7 @@ func _connect_signals() -> void:
 	)
 	ui.settings_changed.connect(_apply_audio_settings)
 	ui.update_check_requested.connect(_check_for_updates_manually)
+	ui.update_download_requested.connect(_download_apk_update)
 	ui.notification_permission_requested.connect(_request_notification_permission)
 
 	board_3d.state_changed.connect(ui.update_hud_state)
@@ -282,9 +288,39 @@ func _connect_signals() -> void:
 
 
 func _check_for_updates_manually() -> void:
-	var checker := get_node_or_null("UpdateChecker")
-	if checker != null:
-		checker.check_for_updates(true)
+	if update_checker == null:
+		return
+	if not update_checker.latest_update_info.is_empty():
+		ui.show_update_available_modal(update_checker.latest_update_info)
+		return
+	ui.show_toast("Checking for updates...", true)
+	update_checker.check_for_updates(true)
+
+
+func _download_apk_update(apk_url: String) -> void:
+	if update_checker != null:
+		update_checker.open_apk_download(apk_url)
+	ui.show_toast("Opening APK download — tap Open when download finishes to update!", true)
+
+
+func _on_update_available(info: Dictionary) -> void:
+	if ui != null:
+		ui.show_update_available_modal(info)
+
+
+func _on_up_to_date(current_version: String, is_manual: bool) -> void:
+	if is_manual and ui != null:
+		ui.show_up_to_date_modal(current_version)
+
+
+func _on_update_check_failed(reason: String, is_manual: bool) -> void:
+	if is_manual and ui != null:
+		ui.show_toast(reason, false)
+
+
+func _on_web_update_notice(current_version: String, apk_url: String) -> void:
+	if ui != null:
+		ui.show_web_update_modal(current_version, apk_url)
 
 
 func _request_notification_permission() -> void:
