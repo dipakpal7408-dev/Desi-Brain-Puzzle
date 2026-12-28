@@ -1,11 +1,22 @@
 extends Node
+class_name UpdateChecker
 
-# This checker only reads a public JSON manifest. It never reads, writes, or
-# migrates user://save_data.json, so existing level progress remains untouched.
-const MANIFEST_URL := "https://raw.githubusercontent.com/dipakpal7408-dev/Desi-Brain-Puzzle/main/latest.json"
+# Checks public release manifests without touching user://save_data.json.
+const PRIMARY_MANIFEST_URL := "https://dipakpal7408-dev.github.io/Desi-Brain-Puzzle/latest.json"
+const FALLBACK_MANIFEST_URL := "https://raw.githubusercontent.com/dipakpal7408-dev/Desi-Brain-Puzzle/main/latest.json"
+const DEFAULT_APK_URL := "https://github.com/dipakpal7408-dev/Desi-Brain-Puzzle/releases/latest/download/DesiBrainPuzzle.apk"
+
+signal update_available(info: Dictionary)
+signal up_to_date(current_version: String, is_manual: bool)
+signal check_failed(reason: String, is_manual: bool)
+signal web_platform_notice(current_version: String, apk_url: String)
 
 var http: HTTPRequest
+var is_checking := false
 var show_manual_result := false
+var _using_fallback := false
+var latest_update_info: Dictionary = {}
+
 
 func _ready() -> void:
 	http = HTTPRequest.new()
@@ -13,74 +24,118 @@ func _ready() -> void:
 	add_child(http)
 	http.request_completed.connect(_on_manifest_received)
 
-func check_for_updates(manual: bool = false) -> void:
-	show_manual_result = manual
-	if OS.has_feature("editor"):
-		return
-	var error := http.request(MANIFEST_URL)
-	if error != OK:
-		push_warning("Update check could not start: %s" % error_string(error))
 
-func _on_manifest_received(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
-	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
-		return
-	var parsed = JSON.parse_string(body.get_string_from_utf8())
-	if typeof(parsed) != TYPE_DICTIONARY:
-		push_warning("Update manifest is not valid JSON.")
-		return
+static func get_current_version() -> String:
+	return str(ProjectSettings.get_setting("application/config/version", "1.1.0"))
 
-	var current_version := str(ProjectSettings.get_setting("application/config/version", "1.0.0"))
-	var latest_version := str(parsed.get("version", current_version))
-	if not _is_newer_version(latest_version, current_version):
-		if show_manual_result:
-			_show_info_dialog("You're up to date", "Desi Brain Puzzle 3D v%s is the latest available version." % current_version)
-		show_manual_result = false
-		return
 
-	var apk_url := str(parsed.get("apk_url", "")).strip_edges()
-	if apk_url.is_empty() or not (apk_url.begins_with("https://") or apk_url.begins_with("http://")):
-		push_warning("Update manifest has no valid APK URL.")
-		return
-
-	show_manual_result = false
-	_show_update_dialog(
-		latest_version,
-		str(parsed.get("notes", "Bug fixes and improvements.")),
-		apk_url,
-		bool(parsed.get("force_update", false))
-	)
-
-func _is_newer_version(latest: String, current: String) -> bool:
-	var a := latest.split(".")
-	var b := current.split(".")
-	for i in range(maxi(a.size(), b.size())):
+static func compare_versions(latest: String, current: String) -> int:
+	var a := latest.strip_edges().lstrip("vV").split(".")
+	var b := current.strip_edges().lstrip("vV").split(".")
+	var n := maxi(a.size(), b.size())
+	for i in range(n):
 		var av := int(a[i]) if i < a.size() else 0
 		var bv := int(b[i]) if i < b.size() else 0
 		if av > bv:
-			return true
+			return 1
 		if av < bv:
-			return false
-	return false
-
-func _show_update_dialog(version: String, notes: String, apk_url: String, force: bool) -> void:
-	var dialog := ConfirmationDialog.new()
-	dialog.title = "Update available"
-	dialog.dialog_text = "Desi Brain Puzzle %s is available.\n\nWhat's new:\n%s\n\nPress Update Now to open the official APK download. After it downloads, tap the APK in your Downloads and approve Android's Install screen. Your existing game progress is kept by installing over the same app." % [version, notes]
-	dialog.ok_button_text = "Update Now"
-	if not force:
-		dialog.add_cancel_button("Later")
-	dialog.confirmed.connect(func():
-		# Android opens the download page/browser. Android's package installer
-		# must be confirmed by the user; apps cannot silently self-install APKs.
-		OS.shell_open(apk_url)
-	)
-	add_child(dialog)
-	dialog.popup_centered(Vector2i(580, 420))
+			return -1
+	return 0
 
 
-func _show_info_dialog(title_text: String, message: String) -> void:
-	var dialog := AcceptDialog.new()
-	dialog.title = title_text
-	dialog.dialog_text = message
-	add_child(dialog)
-	dialog.popup_centered(Vector2i(520, 220))
+func check_for_updates(manual: bool = false) -> void:
+	var cur := get_current_version()
+	if OS.has_feature("web"):
+		if manual:
+			web_platform_notice.emit(cur, DEFAULT_APK_URL)
+		return
+
+	if OS.has_feature("editor"):
+		if manual:
+			up_to_date.emit(cur, true)
+		return
+
+	if is_checking:
+		return
+
+	show_manual_result = manual
+	_using_fallback = false
+	_start_request(PRIMARY_MANIFEST_URL)
+
+
+func _start_request(base_url: String) -> void:
+	is_checking = true
+	var sep := "&" if "?" in base_url else "?"
+	var url := "%s%st=%d" % [base_url, sep, int(Time.get_unix_time_from_system())]
+	var err := http.request(url)
+	if err != OK:
+		is_checking = false
+		if not _using_fallback:
+			_using_fallback = true
+			_start_request(FALLBACK_MANIFEST_URL)
+		else:
+			var was_manual := show_manual_result
+			show_manual_result = false
+			check_failed.emit("Could not start update check (%s)." % error_string(err), was_manual)
+
+
+func _on_manifest_received(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	is_checking = false
+	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+		if not _using_fallback:
+			_using_fallback = true
+			_start_request(FALLBACK_MANIFEST_URL)
+			return
+		var was_manual := show_manual_result
+		show_manual_result = false
+		check_failed.emit("Offline or update server unreachable (HTTP %d)." % response_code, was_manual)
+		return
+
+	var info := process_manifest_bytes(body)
+	if info.is_empty():
+		var was_manual := show_manual_result
+		show_manual_result = false
+		check_failed.emit("Invalid update manifest received.", was_manual)
+		return
+
+	var was_manual := show_manual_result
+	show_manual_result = false
+
+	if bool(info.get("has_update", false)):
+		latest_update_info = info
+		update_available.emit(info)
+	else:
+		latest_update_info = {}
+		up_to_date.emit(str(info.get("current_version", get_current_version())), was_manual)
+
+
+func process_manifest_bytes(body: PackedByteArray) -> Dictionary:
+	var parsed = JSON.parse_string(body.get_string_from_utf8())
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return {}
+
+	var current_version := get_current_version()
+	var latest_version := str(parsed.get("version", current_version)).strip_edges()
+	var apk_url := str(parsed.get("apk_url", DEFAULT_APK_URL)).strip_edges()
+	if apk_url.is_empty() or not (apk_url.begins_with("https://") or apk_url.begins_with("http://")):
+		apk_url = DEFAULT_APK_URL
+
+	var fallback_url := str(parsed.get("fallback_apk_url", "")).strip_edges()
+	var has_update := compare_versions(latest_version, current_version) > 0
+
+	return {
+		"has_update": has_update,
+		"current_version": current_version,
+		"version": latest_version,
+		"notes": str(parsed.get("notes", "Bug fixes, new levels, and improvements.")),
+		"apk_url": apk_url,
+		"fallback_apk_url": fallback_url,
+		"force_update": bool(parsed.get("force_update", false)),
+	}
+
+
+func open_apk_download(url: String = "") -> void:
+	var target := url.strip_edges()
+	if target.is_empty():
+		target = str(latest_update_info.get("apk_url", DEFAULT_APK_URL))
+	OS.shell_open(target)

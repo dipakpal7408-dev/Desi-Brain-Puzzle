@@ -1,6 +1,8 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "version_code": 2,
   "apk_url": "https://github.com/dipakpal7408-dev/Desi-Brain-Puzzle/releases/latest/download/DesiBrainPuzzle.apk",
+  "fallback_apk_url": "https://dipakpal7408-dev.github.io/Desi-Brain-Puzzle/download/DesiBrainPuzzle3D.apk",
   "force_update": false,
-  "notes": "First public APK release."
+  "notes": "200 verified 3D levels across 10 Desi worlds, realistic 3D soft shadows & ACES lighting, Hearts Retry on every level, game-photo loading screen, and direct one-tap in-app updates!"
 }
