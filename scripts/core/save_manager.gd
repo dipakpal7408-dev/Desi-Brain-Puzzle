@@ -13,7 +13,10 @@ const ACHIEVEMENTS_DEF := [
 	{"id": "stars_50", "title": "Star Collector", "desc": "Earn 50 total stars across all levels", "icon": "✦"},
 	{"id": "stars_150", "title": "Radiant Mind", "desc": "Earn 150 total stars across all levels", "icon": "👑"},
 	{"id": "world_5", "title": "Cyber Rangoli", "desc": "Reach World 5 (Level 81+)", "icon": "💠"},
-	{"id": "grandmaster", "title": "100/100 Legend", "desc": "Complete all 100 levels of Desi Brain Puzzle", "icon": "🏆"},
+	{"id": "grandmaster", "title": "100/100 Legend", "desc": "Complete Level 100: Chanakya Finale", "icon": "🏆"},
+	{"id": "beyond_100", "title": "Master Challenger", "desc": "Clear your first Master level (101+)", "icon": "⚔"},
+	{"id": "stars_300", "title": "300 Star Sage", "desc": "Earn 300 total stars across all levels", "icon": "🌟"},
+	{"id": "supreme_200", "title": "200/200 Singularity", "desc": "Complete all 200 levels of Desi Brain Puzzle", "icon": "🔱"},
 ]
 
 var data: Dictionary = {}
@@ -63,8 +66,8 @@ func load_data() -> void:
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return
 	_merge_dict(data, parsed)
-	data["unlocked_level"] = clampi(int(data.get("unlocked_level", 1)), 1, 100)
-	data["current_level"] = clampi(int(data.get("current_level", 1)), 1, 100)
+	data["unlocked_level"] = clampi(int(data.get("unlocked_level", 1)), 1, 200)
+	data["current_level"] = clampi(int(data.get("current_level", 1)), 1, 200)
 
 
 func _merge_dict(target: Dictionary, incoming: Dictionary) -> void:
@@ -92,7 +95,7 @@ func get_current_level() -> int:
 
 
 func set_current_level(lvl: int) -> void:
-	data["current_level"] = clampi(lvl, 1, 100)
+	data["current_level"] = clampi(lvl, 1, 200)
 	save_data()
 
 
@@ -135,7 +138,7 @@ func get_world_completed_count(world_id: int) -> int:
 
 func get_completed_levels_count() -> int:
 	var count := 0
-	for l in range(1, 101):
+	for l in range(1, 201):
 		if get_level_stars(l) > 0:
 			count += 1
 	return count
@@ -174,9 +177,9 @@ func record_level_win(lvl: int, stars_earned: int, moves_taken: int, max_combo: 
 	if prev_best == 0 or moves_taken < prev_best:
 		bm[key] = moves_taken
 
-	if lvl >= get_unlocked_level() and lvl < 100:
+	if lvl >= get_unlocked_level() and lvl < 200:
 		data["unlocked_level"] = lvl + 1
-	data["current_level"] = mini(100, lvl + 1)
+	data["current_level"] = mini(200, lvl + 1)
 
 	var stats: Dictionary = data["stats"]
 	stats["total_levels_cleared"] = int(stats.get("total_levels_cleared", 0)) + 1
@@ -237,9 +240,18 @@ func _evaluate_achievements(cleared_lvl: int, combo: int) -> Array[String]:
 	if get_unlocked_level() >= 81 and not ach.has("world_5"):
 		ach["world_5"] = true
 		newly.append("world_5")
-	if get_completed_levels_count() >= 100 and not ach.has("grandmaster"):
+	if get_level_stars(100) > 0 and not ach.has("grandmaster"):
 		ach["grandmaster"] = true
 		newly.append("grandmaster")
+	if cleared_lvl >= 101 and not ach.has("beyond_100"):
+		ach["beyond_100"] = true
+		newly.append("beyond_100")
+	if get_total_stars() >= 300 and not ach.has("stars_300"):
+		ach["stars_300"] = true
+		newly.append("stars_300")
+	if get_completed_levels_count() >= 200 and not ach.has("supreme_200"):
+		ach["supreme_200"] = true
+		newly.append("supreme_200")
 
 	return newly
 

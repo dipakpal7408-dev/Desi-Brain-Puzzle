@@ -36,6 +36,10 @@ jobs:
           test -f assets/audio/music/music_heritage.wav
           test -f assets/audio/music/music_twilight.wav
           test -f assets/audio/music/music_cyber.wav
+          test -f assets/audio/music/music_grandmaster.wav
+          test -f assets/ui/loading_showcase.png
+          test -f assets/ui/boot_splash.png
+          test -f tools/web_shell.html
           test -f docs/privacy-policy.html
 
   godot-headless-tests:
