@@ -12,8 +12,10 @@ var board_3d: BoardSceneScript
 var ui: MainUIScript
 
 var loading_layer: CanvasLayer
+var loading_root: Control
 var loading_progress: ProgressBar
 var loading_status: Label
+var _loading_held_for_privacy := false
 
 
 func _ready() -> void:
@@ -53,6 +55,8 @@ func _ready() -> void:
 	# The game is ready. Reveal the home screen.
 	_set_loading(100, "Ready! Have fun.")
 	await get_tree().create_timer(0.18).timeout
+	while _loading_held_for_privacy:
+		await get_tree().process_frame
 	await _close_loading_screen()
 
 	# Check the hosted release manifest for a newer APK.
@@ -67,53 +71,95 @@ func _create_loading_screen() -> void:
 	loading_layer.layer = 100
 	add_child(loading_layer)
 
+	loading_root = Control.new()
+	loading_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	loading_layer.add_child(loading_root)
+
 	var background := ColorRect.new()
-	background.color = Color("#080f22")
+	background.color = Color("#060b1a")
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	loading_layer.add_child(background)
+	loading_root.add_child(background)
+
+	if ResourceLoader.exists("res://assets/ui/loading_showcase.png"):
+		var bg_photo := TextureRect.new()
+		bg_photo.texture = load("res://assets/ui/loading_showcase.png")
+		bg_photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		bg_photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		bg_photo.modulate = Color(1, 1, 1, 0.22)
+		bg_photo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		loading_root.add_child(bg_photo)
+
+	# Side Privacy Policy pill on loading page (top-right side)
+	var side_priv_btn := Button.new()
+	side_priv_btn.text = "🔒 Privacy Policy"
+	side_priv_btn.anchor_left = 1.0
+	side_priv_btn.anchor_right = 1.0
+	side_priv_btn.anchor_top = 0.03
+	side_priv_btn.anchor_bottom = 0.03
+	side_priv_btn.offset_left = -215
+	side_priv_btn.offset_right = -20
+	side_priv_btn.offset_bottom = 44
+	side_priv_btn.add_theme_font_size_override("font_size", 15)
+	var sb_priv := StyleBoxFlat.new()
+	sb_priv.bg_color = Color(0.08, 0.14, 0.28, 0.90)
+	sb_priv.border_color = Color(0.26, 0.84, 1.0, 0.55)
+	sb_priv.set_border_width_all(1)
+	sb_priv.set_corner_radius_all(14)
+	side_priv_btn.add_theme_stylebox_override("normal", sb_priv)
+	side_priv_btn.add_theme_stylebox_override("hover", sb_priv)
+	side_priv_btn.add_theme_color_override("font_color", Color("#9fe4ff"))
+	side_priv_btn.pressed.connect(_open_loading_privacy_dialog)
+	loading_root.add_child(side_priv_btn)
 
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	background.add_child(center)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	loading_root.add_child(center)
 
 	var content := VBoxContainer.new()
-	content.custom_minimum_size = Vector2(570, 0)
-	content.add_theme_constant_override("separation", 18)
+	content.custom_minimum_size = Vector2(580, 0)
+	content.add_theme_constant_override("separation", 14)
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center.add_child(content)
 
-	var emblem := Label.new()
-	emblem.text = "✦"
-	emblem.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	emblem.add_theme_font_size_override("font_size", 76)
-	emblem.add_theme_color_override("font_color", Color("#ffd36b"))
-	content.add_child(emblem)
+	# Game Showcase Photo Card in center
+	var photo_frame := PanelContainer.new()
+	var pf_style := StyleBoxFlat.new()
+	pf_style.bg_color = Color(0.07, 0.11, 0.23, 0.92)
+	pf_style.border_color = Color(0.26, 0.84, 1.0, 0.55)
+	pf_style.set_border_width_all(2)
+	pf_style.set_corner_radius_all(24)
+	pf_style.set_content_margin_all(10)
+	pf_style.shadow_color = Color(0, 0, 0, 0.55)
+	pf_style.shadow_size = 18
+	photo_frame.add_theme_stylebox_override("panel", pf_style)
+	content.add_child(photo_frame)
+
+	var hero_tex := TextureRect.new()
+	if ResourceLoader.exists("res://assets/ui/loading_showcase.png"):
+		hero_tex.texture = load("res://assets/ui/loading_showcase.png")
+	elif ResourceLoader.exists("res://assets/icons/app_icon_512.png"):
+		hero_tex.texture = load("res://assets/icons/app_icon_512.png")
+	hero_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	hero_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	hero_tex.custom_minimum_size = Vector2(540, 360)
+	photo_frame.add_child(hero_tex)
 
 	var title := Label.new()
-	title.text = "DESI BRAIN"
+	title.text = "DESI BRAIN PUZZLE 3D"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 43)
+	title.add_theme_font_size_override("font_size", 36)
 	title.add_theme_color_override("font_color", Color.WHITE)
-	title.add_theme_color_override("font_shadow_color", Color("#42d6ff"))
+	title.add_theme_color_override("font_shadow_color", Color("#2fd3ff"))
 	title.add_theme_constant_override("shadow_offset_y", 2)
 	content.add_child(title)
 
-	var subtitle := Label.new()
-	subtitle.text = "PUZZLE 3D"
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.add_theme_font_size_override("font_size", 28)
-	subtitle.add_theme_color_override("font_color", Color("#42d6ff"))
-	content.add_child(subtitle)
-
 	var tagline := Label.new()
-	tagline.text = "100 LEVELS  •  5 WORLDS  •  ONE SHARP MIND"
+	tagline.text = "200 LEVELS  •  10 WORLDS  •  REALISTIC 3D LOGIC"
 	tagline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tagline.add_theme_font_size_override("font_size", 14)
-	tagline.add_theme_color_override("font_color", Color("#b8c9e8"))
+	tagline.add_theme_font_size_override("font_size", 15)
+	tagline.add_theme_color_override("font_color", Color("#ffd86b"))
 	content.add_child(tagline)
-
-	var spacer := Control.new()
-	spacer.custom_minimum_size.y = 34
-	content.add_child(spacer)
 
 	loading_status = Label.new()
 	loading_status.text = "Starting game..."
@@ -127,15 +173,51 @@ func _create_loading_screen() -> void:
 	loading_progress.max_value = 100
 	loading_progress.value = 0
 	loading_progress.show_percentage = true
-	loading_progress.custom_minimum_size = Vector2(0, 22)
+	loading_progress.custom_minimum_size = Vector2(0, 24)
+	var pb_bg := StyleBoxFlat.new()
+	pb_bg.bg_color = Color(0.11, 0.16, 0.30, 0.9)
+	pb_bg.set_corner_radius_all(10)
+	var pb_fill := StyleBoxFlat.new()
+	pb_fill.bg_color = Color("#2fd3ff")
+	pb_fill.set_corner_radius_all(10)
+	loading_progress.add_theme_stylebox_override("background", pb_bg)
+	loading_progress.add_theme_stylebox_override("fill", pb_fill)
 	content.add_child(loading_progress)
 
 	var footer := Label.new()
-	footer.text = "MADE FOR PUZZLE LOVERS"
+	footer.text = "100% OFFLINE • NO ADS • ZERO DATA COLLECTION"
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	footer.add_theme_font_size_override("font_size", 12)
-	footer.add_theme_color_override("font_color", Color("#7185aa"))
+	footer.add_theme_font_size_override("font_size", 13)
+	footer.add_theme_color_override("font_color", Color("#c2d6f5"))
 	content.add_child(footer)
+
+
+func _open_loading_privacy_dialog() -> void:
+	_loading_held_for_privacy = true
+	var dlg := AcceptDialog.new()
+	dlg.title = "Privacy Policy — Desi Brain Puzzle 3D"
+	dlg.dialog_text = (
+		"• 100% Offline & Ad-Free: Zero personal data, location, or device IDs are collected.\n"
+		+ "• Local Progress Only: Levels, stars & audio settings stay on your device.\n"
+		+ "• Reset anytime in Settings -> Reset Progress.\n\n"
+		+ "Full Policy: https://dipakpal7408-dev.github.io/Desi-Brain-Puzzle/privacy-policy.html"
+	)
+	dlg.ok_button_text = "Close & Continue"
+	dlg.add_button("Open Web Policy", false, "open_web")
+	dlg.custom_action.connect(func(action_name: StringName):
+		if action_name == &"open_web":
+			OS.shell_open("https://dipakpal7408-dev.github.io/Desi-Brain-Puzzle/privacy-policy.html")
+	)
+	dlg.confirmed.connect(func():
+		_loading_held_for_privacy = false
+		dlg.queue_free()
+	)
+	dlg.canceled.connect(func():
+		_loading_held_for_privacy = false
+		dlg.queue_free()
+	)
+	loading_layer.add_child(dlg)
+	dlg.popup_centered(Vector2i(580, 340))
 
 
 func _set_loading(percent: float, message: String) -> void:
@@ -148,10 +230,14 @@ func _set_loading(percent: float, message: String) -> void:
 func _close_loading_screen() -> void:
 	if not is_instance_valid(loading_layer):
 		return
-	var fade := create_tween()
-	fade.tween_property(loading_layer, "modulate:a", 0.0, 0.35)
-	await fade.finished
-	loading_layer.queue_free()
+	if is_instance_valid(loading_root):
+		var fade := create_tween()
+		fade.tween_property(loading_root, "modulate:a", 0.0, 0.30)
+		await fade.finished
+	if is_instance_valid(loading_layer):
+		loading_layer.queue_free()
+		loading_layer = null
+		loading_root = null
 
 
 func _connect_signals() -> void:

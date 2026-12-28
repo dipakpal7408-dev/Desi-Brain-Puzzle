@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>$GODOT_PROJECT_NAME</title>
+		<style>
+* {
+	box-sizing: border-box;
+}
+
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	width: 100%;
+	height: 100%;
+}
+
+body {
+	color: #eef4ff;
+	background-color: #060b1a;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status {
+	position: fixed;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: #060b1a;
+	z-index: 20;
+	visibility: visible;
+	padding: 20px;
+}
+
+.bg-photo {
+	position: absolute;
+	inset: 0;
+	background-image: url('loading_showcase.png'), url('$GODOT_SPLASH');
+	background-size: cover;
+	background-position: center;
+	filter: blur(14px) brightness(0.32) saturate(1.25);
+	transform: scale(1.08);
+	z-index: 0;
+}
+
+.bg-vignette {
+	position: absolute;
+	inset: 0;
+	background: radial-gradient(circle at center, rgba(12, 22, 52, 0.35), rgba(5, 9, 22, 0.88) 78%);
+	z-index: 1;
+}
+
+.loader-card {
+	position: relative;
+	z-index: 2;
+	width: 100%;
+	max-width: 440px;
+	background: rgba(12, 20, 44, 0.88);
+	border: 1px solid rgba(66, 214, 255, 0.38);
+	border-radius: 24px;
+	padding: 18px;
+	box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+	backdrop-filter: blur(12px);
+	text-align: center;
+}
+
+.preview-wrap {
+	position: relative;
+	border-radius: 16px;
+	overflow: hidden;
+	border: 1px solid rgba(255, 209, 92, 0.35);
+	background: #091129;
+}
+
+.preview-wrap img {
+	display: block;
+	width: 100%;
+	height: 225px;
+	object-fit: cover;
+}
+
+.badge-top {
+	position: absolute;
+	top: 10px;
+	left: 10px;
+	background: rgba(7, 14, 34, 0.85);
+	border: 1px solid rgba(255, 210, 90, 0.55);
+	color: #ffd45e;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.05em;
+	padding: 4px 10px;
+	border-radius: 999px;
+}
+
+h1 {
+	margin: 14px 0 4px;
+	font-size: 24px;
+	letter-spacing: 0.02em;
+	color: #ffffff;
+}
+
+.cyan {
+	color: #42d6ff;
+}
+
+.sub {
+	margin: 0 0 14px;
+	font-size: 13px;
+	color: #9fc0ee;
+}
+
+.progress-shell {
+	width: 100%;
+	height: 12px;
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.10);
+	overflow: hidden;
+	border: 1px solid rgba(66, 214, 255, 0.25);
+}
+
+.progress-fill {
+	height: 100%;
+	width: 8%;
+	border-radius: 999px;
+	background: linear-gradient(90deg, #2fd3ff, #ffd15c);
+	transition: width 0.15s ease;
+}
+
+#status-text {
+	margin-top: 8px;
+	font-size: 13px;
+	color: #d7e6ff;
+}
+
+#status-notice {
+	display: none;
+	margin-top: 12px;
+	background-color: rgba(120, 32, 48, 0.85);
+	border-radius: 12px;
+	border: 1px solid #ff6b8b;
+	color: #ffe6ec;
+	font-size: 13px;
+	line-height: 1.4;
+	padding: 10px 12px;
+}
+
+/* Side Privacy Policy & Compliance Widget */
+.privacy-side-dock {
+	position: fixed;
+	right: 18px;
+	top: 50%;
+	transform: translateY(-50%);
+	z-index: 25;
+	width: 185px;
+	background: rgba(10, 18, 40, 0.90);
+	border: 1px solid rgba(66, 214, 255, 0.35);
+	border-radius: 18px;
+	padding: 14px 12px;
+	backdrop-filter: blur(10px);
+	box-shadow: 0 14px 34px rgba(0, 0, 0, 0.48);
+	text-align: left;
+}
+
+.privacy-side-title {
+	font-size: 12px;
+	font-weight: 700;
+	color: #ffd45e;
+	letter-spacing: 0.04em;
+	margin-bottom: 6px;
+	text-transform: uppercase;
+}
+
+.privacy-side-text {
+	font-size: 11.5px;
+	line-height: 1.45;
+	color: #b7cdec;
+	margin: 0 0 10px;
+}
+
+.privacy-btn {
+	display: block;
+	width: 100%;
+	text-align: center;
+	padding: 8px 10px;
+	border-radius: 10px;
+	background: rgba(66, 214, 255, 0.16);
+	border: 1px solid rgba(66, 214, 255, 0.55);
+	color: #7ee4ff;
+	font-size: 12px;
+	font-weight: 700;
+	text-decoration: none;
+	cursor: pointer;
+	margin-bottom: 6px;
+}
+
+.privacy-btn:hover {
+	background: rgba(66, 214, 255, 0.28);
+}
+
+.privacy-link-sec {
+	display: block;
+	text-align: center;
+	font-size: 11px;
+	color: #9bb5dc;
+	text-decoration: underline;
+}
+
+/* Inline Privacy Policy Drawer */
+#privacy-modal {
+	position: fixed;
+	inset: 0;
+	background: rgba(4, 8, 20, 0.80);
+	z-index: 40;
+	display: none;
+	align-items: center;
+	justify-content: center;
+	padding: 18px;
+}
+
+#privacy-modal.open {
+	display: flex;
+}
+
+.privacy-dialog {
+	max-width: 520px;
+	width: 100%;
+	background: #0d1734;
+	border: 1px solid rgba(66, 214, 255, 0.45);
+	border-radius: 20px;
+	padding: 22px;
+	box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+}
+
+.privacy-dialog h2 {
+	margin: 0 0 10px;
+	color: #42d6ff;
+	font-size: 19px;
+}
+
+.privacy-dialog p, .privacy-dialog li {
+	font-size: 13.5px;
+	line-height: 1.55;
+	color: #c5d7f2;
+}
+
+.privacy-close {
+	margin-top: 12px;
+	width: 100%;
+	padding: 11px;
+	border: 0;
+	border-radius: 12px;
+	background: #42d6ff;
+	color: #061024;
+	font-weight: 700;
+	font-size: 14px;
+	cursor: pointer;
+}
+
+@media (max-width: 860px) {
+	.privacy-side-dock {
+		top: auto;
+		bottom: 12px;
+		right: 12px;
+		left: 12px;
+		width: auto;
+		transform: none;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+		padding: 10px 14px;
+	}
+	.privacy-side-text {
+		display: none;
+	}
+	.privacy-side-title {
+		margin-bottom: 0;
+	}
+	.privacy-btn {
+		width: auto;
+		margin-bottom: 0;
+		padding: 7px 14px;
+	}
+	.privacy-link-sec {
+		display: none;
+	}
+}
+		</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+		<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+		$GODOT_HEAD_INCLUDE
+	</head>
+	<body>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="status">
+			<div class="bg-photo"></div>
+			<div class="bg-vignette"></div>
+
+			<div class="loader-card">
+				<div class="preview-wrap">
+					<img src="loading_showcase.png" onerror="this.src='$GODOT_SPLASH'" alt="Desi Brain Puzzle 3D Gameplay Preview" />
+					<span class="badge-top">10 WORLDS • 200 LEVELS</span>
+				</div>
+				<h1>DESI BRAIN <span class="cyan">PUZZLE 3D</span></h1>
+				<p class="sub">Realistic 3D Logic • Desi-Fusion Music • Hearts &amp; Boss Arenas</p>
+				<div class="progress-shell">
+					<div id="status-progress-fill" class="progress-fill"></div>
+				</div>
+				<div id="status-text">Loading 3D Arena...</div>
+				<div id="status-notice"></div>
+			</div>
+
+			<aside class="privacy-side-dock" aria-label="Privacy Policy and Safety">
+				<div class="privacy-side-title">Safe &amp; Offline</div>
+				<p class="privacy-side-text">
+					Zero personal data collected. No ads. Progress saves locally on your device.
+				</p>
+				<button type="button" class="privacy-btn" onclick="openPrivacyModal()">🔒 Privacy Policy</button>
+				<a class="privacy-link-sec" href="https://dipakpal7408-dev.github.io/Desi-Brain-Puzzle/privacy-policy.html" target="_blank" rel="noopener">Full Web Policy ↗</a>
+			</aside>
+		</div>
+
+		<div id="privacy-modal" role="dialog" aria-modal="true" aria-labelledby="priv-heading">
+			<div class="privacy-dialog">
+				<h2 id="priv-heading">Privacy Policy — Desi Brain Puzzle 3D</h2>
+				<ul>
+					<li><strong>Zero Personal Data Collected:</strong> We do not collect, track, or share your name, email, location, contacts, or advertising ID.</li>
+					<li><strong>100% Offline &amp; Ad-Free:</strong> All 200 levels, 3D arenas, and Desi music tracks run locally with zero third-party ad or analytics SDKs.</li>
+					<li><strong>Local Save Storage Only:</strong> Unlocked levels, stars, and audio settings stay in your device/browser storage and can be cleared anytime.</li>
+				</ul>
+				<p>
+					Full Policy URL: <a style="color:#42d6ff;" href="https://dipakpal7408-dev.github.io/Desi-Brain-Puzzle/privacy-policy.html" target="_blank" rel="noopener">dipakpal7408-dev.github.io/Desi-Brain-Puzzle/privacy-policy.html</a>
+				</p>
+				<button type="button" class="privacy-close" onclick="closePrivacyModal()">Close &amp; Continue Loading</button>
+			</div>
+		</div>
+
+		<script>
+function openPrivacyModal() {
+	document.getElementById('privacy-modal').classList.add('open');
+}
+function closePrivacyModal() {
+	document.getElementById('privacy-modal').classList.remove('open');
+}
+		</script>
+		<script src="$GODOT_URL"></script>
+		<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const progressFill = document.getElementById('status-progress-fill');
+	const statusText = document.getElementById('status-text');
+	const statusNotice = document.getElementById('status-notice');
+	const privacyModal = document.getElementById('privacy-modal');
+
+	let initializing = true;
+
+	function setStatusNotice(text) {
+		statusNotice.textContent = text;
+		statusNotice.style.display = 'block';
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		setStatusNotice(err instanceof Error ? err.message : String(err || 'An unknown error occurred.'));
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let swPromise;
+			try {
+				swPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				swPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			Promise.race([
+				swPromise.then((reg) => {
+					if (reg != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return reg;
+				}).then(() => engine.installServiceWorker()),
+				new Promise((resolve) => setTimeout(resolve, 2000)),
+			]).then(() => window.location.reload())
+			.catch((err) => console.error('SW error:', err));
+		} else {
+			displayFailureNotice('Missing Web features: ' + missing.join(', '));
+		}
+	} else {
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					const pct = Math.min(100, Math.round((current / total) * 100));
+					const mbDone = (current / (1024 * 1024)).toFixed(1);
+					const mbTot = (total / (1024 * 1024)).toFixed(1);
+					progressFill.style.width = Math.max(8, pct) + '%';
+					statusText.textContent = 'Loading 3D Arena... ' + pct + '% (' + mbDone + ' / ' + mbTot + ' MB)';
+				} else {
+					progressFill.style.width = '45%';
+					statusText.textContent = 'Initializing WebGL2 3D Engine...';
+				}
+			},
+		}).then(() => {
+			if (initializing) {
+				statusOverlay.remove();
+				privacyModal.remove();
+				initializing = false;
+			}
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	</body>
+</html>

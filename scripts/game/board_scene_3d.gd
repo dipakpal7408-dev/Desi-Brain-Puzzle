@@ -22,8 +22,11 @@ var save_mgr: SaveManagerScript
 
 var world_env: WorldEnvironment
 var env_res: Environment
+var sky_mat: ProceduralSkyMaterial
 var key_light: DirectionalLight3D
 var rim_light: DirectionalLight3D
+var stage_floor: MeshInstance3D
+var stage_floor_mat: StandardMaterial3D
 var cam_pivot: Node3D
 var camera: Camera3D
 
@@ -53,7 +56,8 @@ var pillar_cells: Dictionary = {}
 var total_arrows := 0
 var moves := 0
 var mistakes := 0
-var hearts_left := BOSS_MAX_HEARTS
+var max_hearts := 3
+var hearts_left := 3
 var combo := 0
 var max_combo := 0
 var undo_stack: Array = []
@@ -83,24 +87,61 @@ func bind_managers(p_save: SaveManagerScript, p_audio: AudioManagerScript) -> vo
 func _build_world() -> void:
 	world_env = WorldEnvironment.new()
 	env_res = Environment.new()
-	env_res.background_mode = Environment.BG_COLOR
-	env_res.background_color = Color("#091024")
+	sky_mat = ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color("#070d1e")
+	sky_mat.sky_horizon_color = Color("#16284f")
+	sky_mat.ground_bottom_color = Color("#050914")
+	sky_mat.ground_horizon_color = Color("#101d3b")
+	sky_mat.sky_energy_multiplier = 0.55
+
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	env_res.background_mode = Environment.BG_SKY
+	env_res.sky = sky
 	env_res.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env_res.ambient_light_color = Color("#a9c4ff")
-	env_res.ambient_light_energy = 0.72
+	env_res.ambient_light_energy = 0.46
+	env_res.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env_res.tonemap_exposure = 1.04
+	env_res.fog_enabled = true
+	env_res.fog_light_color = Color("#080f22")
+	env_res.fog_density = 0.016
 	world_env.environment = env_res
 	add_child(world_env)
 
 	key_light = DirectionalLight3D.new()
-	key_light.rotation_degrees = Vector3(-54, -32, 0)
-	key_light.light_energy = 1.45
+	key_light.rotation_degrees = Vector3(-48, -36, 0)
+	key_light.light_energy = 1.55
 	key_light.shadow_enabled = true
+	key_light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	key_light.directional_shadow_max_distance = 26.0
+	key_light.shadow_bias = 0.015
+	key_light.shadow_normal_bias = 0.35
+	key_light.shadow_blur = 1.4
 	add_child(key_light)
 
 	rim_light = DirectionalLight3D.new()
-	rim_light.rotation_degrees = Vector3(-28, 142, 0)
-	rim_light.light_energy = 0.68
+	rim_light.rotation_degrees = Vector3(-24, 144, 0)
+	rim_light.light_energy = 0.48
+	rim_light.shadow_enabled = false
 	add_child(rim_light)
+
+	# Grounded stage floor below floating arena to catch board shadow smoothly
+	stage_floor = MeshInstance3D.new()
+	var sfm := CylinderMesh.new()
+	sfm.top_radius = 42.0
+	sfm.bottom_radius = 44.0
+	sfm.height = 0.20
+	sfm.radial_segments = 48
+	stage_floor.mesh = sfm
+	stage_floor_mat = StandardMaterial3D.new()
+	stage_floor_mat.albedo_color = Color("#0c1428")
+	stage_floor_mat.roughness = 0.55
+	stage_floor_mat.metallic = 0.18
+	stage_floor.material_override = stage_floor_mat
+	stage_floor.position = Vector3(0, -1.05, 0)
+	stage_floor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(stage_floor)
 
 	cam_pivot = Node3D.new()
 	add_child(cam_pivot)
@@ -251,7 +292,8 @@ func _load_level_internal(level_num: int, is_showcase: bool) -> void:
 
 	moves = 0
 	mistakes = 0
-	hearts_left = BOSS_MAX_HEARTS
+	max_hearts = _max_hearts_for_level(current_level, is_boss)
+	hearts_left = max_hearts
 	combo = 0
 	max_combo = 0
 	undo_stack.clear()
@@ -305,10 +347,21 @@ func _clear_board() -> void:
 
 
 func _apply_world_atmosphere() -> void:
-	env_res.background_color = current_palette["bg_color"]
+	var bg_col: Color = current_palette["bg_color"]
+	env_res.background_color = bg_col
 	env_res.ambient_light_color = current_palette["ambient"]
 	key_light.light_color = current_palette["key_light"]
 	rim_light.light_color = current_palette["rim_light"]
+
+	if sky_mat != null:
+		sky_mat.sky_top_color = bg_col.darkened(0.25)
+		sky_mat.sky_horizon_color = bg_col.lerp(current_palette["rim_light"], 0.24)
+		sky_mat.ground_bottom_color = bg_col.darkened(0.45)
+		sky_mat.ground_horizon_color = bg_col.lerp(current_palette["accent"], 0.14)
+
+	if stage_floor_mat != null:
+		stage_floor_mat.albedo_color = current_palette["board_frame"].darkened(0.45)
+	env_res.fog_light_color = bg_col.darkened(0.18)
 
 	var ring_mat := StandardMaterial3D.new()
 	ring_mat.albedo_color = current_palette["mandala"]
@@ -319,60 +372,102 @@ func _apply_world_atmosphere() -> void:
 	ring_mat.albedo_color.a = 0.35
 	mandala_ring_outer.material_override = ring_mat
 	mandala_ring_inner.material_override = ring_mat
+	var ring_scale := clampf(float(board_size) / 6.0, 0.95, 1.48)
+	mandala_ring_outer.scale = Vector3(ring_scale, 1.0, ring_scale)
+	mandala_ring_inner.scale = Vector3(ring_scale, 1.0, ring_scale)
 
 
 func _build_board_arena() -> void:
 	var span := float(board_size) * CELL_SIZE
-	var frame_pad := 0.48
+	var frame_pad := 0.54
 
-	# Deep outer plinth base
+	# Deep architectural lower plinth
 	var plinth := MeshInstance3D.new()
 	var pm := BoxMesh.new()
-	pm.size = Vector3(span + frame_pad * 1.4, 0.34, span + frame_pad * 1.4)
+	pm.size = Vector3(span + frame_pad * 1.45, 0.38, span + frame_pad * 1.45)
 	plinth.mesh = pm
 	var plinth_mat := StandardMaterial3D.new()
 	plinth_mat.albedo_color = current_palette["board_frame"]
-	plinth_mat.metallic = 0.32
-	plinth_mat.roughness = 0.40
+	plinth_mat.metallic = 0.38
+	plinth_mat.roughness = 0.34
+	plinth_mat.clearcoat_enabled = true
+	plinth_mat.clearcoat = 0.35
 	plinth.material_override = plinth_mat
-	plinth.position = Vector3(0, -0.24, 0)
+	plinth.position = Vector3(0, -0.28, 0)
+	plinth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	board_root.add_child(plinth)
+
+	# Dark recessed grout bed so tile gaps catch real depth and shadows
+	var grout := MeshInstance3D.new()
+	var gm := BoxMesh.new()
+	gm.size = Vector3(span + 0.08, 0.08, span + 0.08)
+	grout.mesh = gm
+	var grout_mat := StandardMaterial3D.new()
+	grout_mat.albedo_color = current_palette["board_frame"].darkened(0.55)
+	grout_mat.roughness = 0.78
+	grout.material_override = grout_mat
+	grout.position = Vector3(0, -0.09, 0)
+	board_root.add_child(grout)
 
 	# Glowing metallic trim ring around board
 	var trim := MeshInstance3D.new()
 	var tm := BoxMesh.new()
-	tm.size = Vector3(span + frame_pad * 0.8, 0.08, span + frame_pad * 0.8)
+	tm.size = Vector3(span + frame_pad * 0.82, 0.10, span + frame_pad * 0.82)
 	trim.mesh = tm
 	var trim_mat := StandardMaterial3D.new()
 	trim_mat.albedo_color = current_palette["board_trim"]
-	trim_mat.metallic = 0.75
-	trim_mat.roughness = 0.20
+	trim_mat.metallic = 0.84
+	trim_mat.roughness = 0.18
+	trim_mat.clearcoat_enabled = true
+	trim_mat.clearcoat = 0.75
 	trim_mat.emission_enabled = true
 	trim_mat.emission = current_palette["board_trim"]
-	trim_mat.emission_energy_multiplier = 0.22
+	trim_mat.emission_energy_multiplier = 0.24
 	trim.material_override = trim_mat
-	trim.position = Vector3(0, -0.06, 0)
+	trim.position = Vector3(0, -0.08, 0)
+	trim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	board_root.add_child(trim)
 
-	# Individual raised beveled tiles
+	# 4 Corner architectural brass/neon finials
+	var corner_dist := (span + frame_pad * 0.72) * 0.5
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			var stud := MeshInstance3D.new()
+			var sm := CylinderMesh.new()
+			sm.top_radius = 0.14
+			sm.bottom_radius = 0.19
+			sm.height = 0.18
+			sm.radial_segments = 12
+			stud.mesh = sm
+			stud.material_override = trim_mat
+			stud.position = Vector3(sx * corner_dist, 0.04, sz * corner_dist)
+			stud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			board_root.add_child(stud)
+
+	# Individual raised beveled ceramic-stone tiles
 	var mat_a := StandardMaterial3D.new()
 	mat_a.albedo_color = current_palette["tile_a"]
-	mat_a.roughness = 0.58
-	mat_a.metallic = 0.08
+	mat_a.roughness = 0.34
+	mat_a.metallic = 0.16
+	mat_a.clearcoat_enabled = true
+	mat_a.clearcoat = 0.25
 
 	var mat_b := StandardMaterial3D.new()
 	mat_b.albedo_color = current_palette["tile_b"]
-	mat_b.roughness = 0.64
-	mat_b.metallic = 0.08
+	mat_b.roughness = 0.38
+	mat_b.metallic = 0.14
+	mat_b.clearcoat_enabled = true
+	mat_b.clearcoat = 0.22
 
 	for row in range(board_size):
 		for col in range(board_size):
 			var tile := MeshInstance3D.new()
 			var mesh := BoxMesh.new()
-			mesh.size = Vector3(CELL_SIZE - 0.08, 0.14, CELL_SIZE - 0.08)
+			mesh.size = Vector3(CELL_SIZE - 0.09, 0.14, CELL_SIZE - 0.09)
 			tile.mesh = mesh
 			tile.material_override = mat_a if (row + col) % 2 == 0 else mat_b
-			tile.position = _cell_to_world(Vector2i(col, row)) + Vector3(0, -0.02, 0)
+			tile.position = _cell_to_world(Vector2i(col, row)) + Vector3(0, -0.015, 0)
+			tile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			board_root.add_child(tile)
 
 
@@ -389,9 +484,9 @@ func _apply_camera_transform() -> void:
 	if vp != null:
 		vp_size = vp.get_visible_rect().size
 	var aspect := maxf(0.45, vp_size.x / maxf(1.0, vp_size.y))
-	# Ensure wide 7x7 boards fit comfortably inside portrait mobile margins!
+	# Ensure wide 7x7, 8x8, and 9x9 boards fit comfortably inside portrait mobile margins!
 	var portrait_comp := clampf(0.80 / aspect, 1.0, 1.68)
-	var base_dist := (6.2 + float(board_size) * 1.60) * portrait_comp * cam_zoom
+	var base_dist := (6.2 + float(board_size) * 1.68) * portrait_comp * cam_zoom
 
 	cam_pivot.rotation_degrees = Vector3(cam_pitch_deg, cam_yaw_deg, 0.0)
 	camera.position = Vector3(0.0, 0.0, base_dist)
@@ -598,12 +693,11 @@ func attempt_select_arrow(piece) -> bool:
 			_handle_level_win()
 		return true
 	else:
-		# Blocked!
+		# Blocked! Every mistake costs 1 Heart on ALL levels.
 		moves += 1
 		mistakes += 1
 		combo = 0
-		if is_boss:
-			hearts_left = maxi(0, hearts_left - 1)
+		hearts_left = maxi(0, hearts_left - 1)
 
 		piece.play_blocked_feedback()
 		_shake_camera()
@@ -614,15 +708,17 @@ func attempt_select_arrow(piece) -> bool:
 				Input.vibrate_handheld(45)
 
 		var reason: String = check["reason"]
+		if hearts_left == 1:
+			reason += "  (Last Heart!)"
 		arrow_feedback.emit(reason, false)
 		_emit_state(reason)
 
-		if is_boss and hearts_left <= 0:
+		if hearts_left <= 0:
 			level_finished = true
 			gameplay_active = false
 			if audio_mgr != null:
 				audio_mgr.play_sfx("fail")
-			level_failed.emit("Out of Hearts in Boss Arena! Try again carefully.")
+			level_failed.emit("All hearts lost on Level %d! Tap Retry to play this level again." % current_level)
 		return false
 
 
@@ -736,6 +832,14 @@ func _shake_camera() -> void:
 	tw.tween_property(camera, "h_offset", orig, 0.04)
 
 
+func _max_hearts_for_level(lvl: int, boss: bool) -> int:
+	if boss:
+		return BOSS_MAX_HEARTS
+	if lvl > 100:
+		return 4
+	return 3
+
+
 func calculate_projected_stars() -> int:
 	if mistakes == 0:
 		return 3
@@ -776,7 +880,7 @@ func _emit_state(status_msg: String) -> void:
 		"moves": moves,
 		"mistakes": mistakes,
 		"hearts_left": hearts_left,
-		"max_hearts": BOSS_MAX_HEARTS,
+		"max_hearts": max_hearts,
 		"combo": combo,
 		"max_combo": max_combo,
 		"arrows_left": arrows.size(),

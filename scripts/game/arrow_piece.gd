@@ -71,88 +71,128 @@ func setup(
 func _build_materials() -> void:
 	body_material = StandardMaterial3D.new()
 	if kind == "key":
-		body_material.albedo_color = Color("#ffcb3c")
-		body_material.metallic = 0.72
-		body_material.roughness = 0.18
+		body_material.albedo_color = Color("#ffd043")
+		body_material.metallic = 0.78
+		body_material.roughness = 0.14
+		body_material.clearcoat_enabled = true
+		body_material.clearcoat = 0.90
+		body_material.clearcoat_roughness = 0.08
 		body_material.emission_enabled = true
 		body_material.emission = Color("#ff9f1a")
-		body_material.emission_energy_multiplier = 0.35
+		body_material.emission_energy_multiplier = 0.32
 	elif kind == "locked":
-		body_material.albedo_color = base_color.darkened(0.32)
-		body_material.metallic = 0.25
-		body_material.roughness = 0.40
+		body_material.albedo_color = base_color.darkened(0.35)
+		body_material.metallic = 0.32
+		body_material.roughness = 0.38
+		body_material.clearcoat_enabled = true
+		body_material.clearcoat = 0.35
 	else:
 		body_material.albedo_color = base_color
-		body_material.metallic = 0.22
-		body_material.roughness = 0.24
+		body_material.metallic = 0.28
+		body_material.roughness = 0.16
+		body_material.clearcoat_enabled = true
+		body_material.clearcoat = 0.88
+		body_material.clearcoat_roughness = 0.10
 		body_material.rim_enabled = true
-		body_material.rim = 0.35
-		body_material.rim_tint = 0.4
+		body_material.rim = 0.42
+		body_material.rim_tint = 0.35
 
 	stripe_material = StandardMaterial3D.new()
-	stripe_material.albedo_color = base_color.lightened(0.55) if kind != "key" else Color("#fff4c4")
+	stripe_material.albedo_color = base_color.lightened(0.58) if kind != "key" else Color("#fff6cc")
 	stripe_material.emission_enabled = true
 	stripe_material.emission = stripe_material.albedo_color
-	stripe_material.emission_energy_multiplier = 0.45 if kind != "locked" else 0.12
-	stripe_material.roughness = 0.18
+	stripe_material.emission_energy_multiplier = 0.50 if kind != "locked" else 0.12
+	stripe_material.roughness = 0.14
 
 	accent_material = StandardMaterial3D.new()
-	accent_material.albedo_color = Color("#192238")
-	accent_material.metallic = 0.55
-	accent_material.roughness = 0.32
+	accent_material.albedo_color = Color("#2e3f63")
+	accent_material.metallic = 0.45
+	accent_material.roughness = 0.36
 
 
 func _build_arrow_geometry() -> void:
+	# 0. Soft contact shadow ring directly on tile
+	var contact_shadow := MeshInstance3D.new()
+	var csm := CylinderMesh.new()
+	csm.top_radius = 0.44
+	csm.bottom_radius = 0.46
+	csm.height = 0.010
+	csm.radial_segments = 24
+	contact_shadow.mesh = csm
+	var cs_mat := StandardMaterial3D.new()
+	cs_mat.albedo_color = Color(0.01, 0.02, 0.05, 0.24)
+	cs_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	cs_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	contact_shadow.material_override = cs_mat
+	contact_shadow.position = Vector3(0, 0.008, 0.03)
+	contact_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	visual_root.add_child(contact_shadow)
+
 	# 1. Grounded dark metallic disc pedestal
 	base_ring_node = MeshInstance3D.new()
 	var ring_mesh := CylinderMesh.new()
-	ring_mesh.top_radius = 0.39
-	ring_mesh.bottom_radius = 0.43
+	ring_mesh.top_radius = 0.38
+	ring_mesh.bottom_radius = 0.42
 	ring_mesh.height = 0.08
-	ring_mesh.radial_segments = 24
+	ring_mesh.radial_segments = 28
 	base_ring_node.mesh = ring_mesh
 	base_ring_node.material_override = accent_material
-	base_ring_node.position = Vector3(0, 0.04, 0)
+	base_ring_node.position = Vector3(0, 0.045, 0)
+	base_ring_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	visual_root.add_child(base_ring_node)
 
-	# 2. Main 3D sculpted shaft
+	# 2. Main 3D sculpted shaft (raised cleanly so it throws crisp diagonal shadow)
 	shaft_mesh_node = MeshInstance3D.new()
 	var shaft_mesh := BoxMesh.new()
 	shaft_mesh.size = Vector3(0.24, 0.22, 0.56)
 	shaft_mesh_node.mesh = shaft_mesh
 	shaft_mesh_node.material_override = body_material
-	shaft_mesh_node.position = Vector3(0, 0.22, -0.09)
+	shaft_mesh_node.position = Vector3(0, 0.25, -0.09)
+	shaft_mesh_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	visual_root.add_child(shaft_mesh_node)
 
-	# 3. Glowing top energy inlay stripe
+	# 3. Sculpted tail fin bevel for richer 3D silhouette
+	var tail_fin := MeshInstance3D.new()
+	var tail_mesh := BoxMesh.new()
+	tail_mesh.size = Vector3(0.32, 0.14, 0.14)
+	tail_fin.mesh = tail_mesh
+	tail_fin.material_override = accent_material
+	tail_fin.position = Vector3(0, 0.23, -0.34)
+	tail_fin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	visual_root.add_child(tail_fin)
+
+	# 4. Glowing top energy inlay stripe
 	stripe_mesh_node = MeshInstance3D.new()
 	var stripe_mesh := BoxMesh.new()
 	stripe_mesh.size = Vector3(0.09, 0.05, 0.48)
 	stripe_mesh_node.mesh = stripe_mesh
 	stripe_mesh_node.material_override = stripe_material
-	stripe_mesh_node.position = Vector3(0, 0.34, -0.06)
+	stripe_mesh_node.position = Vector3(0, 0.37, -0.06)
+	stripe_mesh_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	visual_root.add_child(stripe_mesh_node)
 
-	# 4. Neck flange collar for clean 3D silhouette
+	# 5. Neck flange collar for clean 3D silhouette
 	collar_mesh_node = MeshInstance3D.new()
 	var collar_mesh := BoxMesh.new()
-	collar_mesh.size = Vector3(0.32, 0.20, 0.08)
+	collar_mesh.size = Vector3(0.33, 0.20, 0.085)
 	collar_mesh_node.mesh = collar_mesh
 	collar_mesh_node.material_override = accent_material
-	collar_mesh_node.position = Vector3(0, 0.21, 0.16)
+	collar_mesh_node.position = Vector3(0, 0.24, 0.16)
+	collar_mesh_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	visual_root.add_child(collar_mesh_node)
 
-	# 5. Faceted diamond-cone 3D arrowhead
+	# 6. Faceted diamond-cone 3D arrowhead
 	head_mesh_node = MeshInstance3D.new()
 	var head_mesh := CylinderMesh.new()
 	head_mesh.top_radius = 0.0
-	head_mesh.bottom_radius = 0.35
-	head_mesh.height = 0.48
+	head_mesh.bottom_radius = 0.36
+	head_mesh.height = 0.49
 	head_mesh.radial_segments = 4
 	head_mesh_node.mesh = head_mesh
 	head_mesh_node.material_override = body_material
 	head_mesh_node.rotation.x = PI / 2.0
-	head_mesh_node.position = Vector3(0, 0.22, 0.40)
+	head_mesh_node.position = Vector3(0, 0.25, 0.40)
+	head_mesh_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	visual_root.add_child(head_mesh_node)
 
 
@@ -195,11 +235,11 @@ func _build_special_visuals() -> void:
 
 		var seal_mat := StandardMaterial3D.new()
 		seal_mat.albedo_color = Color("#d96bff")
-		seal_mat.metallic = 0.55
-		seal_mat.roughness = 0.22
+		seal_mat.metallic = 0.72
+		seal_mat.roughness = 0.18
 		seal_mat.emission_enabled = true
 		seal_mat.emission = Color("#a838ff")
-		seal_mat.emission_energy_multiplier = 0.70
+		seal_mat.emission_energy_multiplier = 0.65
 
 		for rot_deg in [45.0, -45.0]:
 			var bar := MeshInstance3D.new()
@@ -207,14 +247,15 @@ func _build_special_visuals() -> void:
 			bm.size = Vector3(0.68, 0.065, 0.075)
 			bar.mesh = bm
 			bar.material_override = seal_mat
-			bar.position = Vector3(0, 0.14, 0)
+			bar.position = Vector3(0, 0.17, 0)
 			bar.rotation_degrees.y = rot_deg
+			bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			lock_cage_node.add_child(bar)
 
 		var lock_badge := Label3D.new()
 		lock_badge.text = "LOCK"
-		lock_badge.font_size = 36
-		lock_badge.outline_size = 10
+		lock_badge.font_size = 32
+		lock_badge.outline_size = 11
 		lock_badge.modulate = Color("#ffe5ff")
 		lock_badge.outline_modulate = Color("#1e0830")
 		lock_badge.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -227,21 +268,24 @@ func _build_special_visuals() -> void:
 		im.size = Vector3(0.76, 0.44, 0.92)
 		ice_shell_node.mesh = im
 		var ice_mat := StandardMaterial3D.new()
-		ice_mat.albedo_color = Color(0.58, 0.92, 1.0, 0.46)
+		ice_mat.albedo_color = Color(0.58, 0.92, 1.0, 0.44)
 		ice_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		ice_mat.roughness = 0.08
-		ice_mat.metallic = 0.15
+		ice_mat.roughness = 0.05
+		ice_mat.metallic = 0.18
+		ice_mat.clearcoat_enabled = true
+		ice_mat.clearcoat = 1.0
 		ice_mat.emission_enabled = true
 		ice_mat.emission = Color("#6beaff")
-		ice_mat.emission_energy_multiplier = 0.38
+		ice_mat.emission_energy_multiplier = 0.35
 		ice_shell_node.material_override = ice_mat
-		ice_shell_node.position = Vector3(0, 0.25, 0.10)
+		ice_shell_node.position = Vector3(0, 0.28, 0.10)
+		ice_shell_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		visual_root.add_child(ice_shell_node)
 
 		frost_label = Label3D.new()
 		frost_label.text = "ICE x%d" % ice_remaining
-		frost_label.font_size = 36
-		frost_label.outline_size = 10
+		frost_label.font_size = 32
+		frost_label.outline_size = 11
 		frost_label.modulate = Color("#ffffff")
 		frost_label.outline_modulate = Color("#042840")
 		frost_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED

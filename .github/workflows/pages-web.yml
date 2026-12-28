@@ -86,7 +86,7 @@ jobs:
           vram_texture_compression/for_desktop=true
           vram_texture_compression/for_mobile=true
           html/export_icon=true
-          html/custom_html_shell=""
+          html/custom_html_shell="res://tools/web_shell.html"
           html/head_include=""
           html/canvas_resize_policy=2
           html/focus_canvas_on_start=true
@@ -135,9 +135,13 @@ jobs:
           mkdir -p site/play site/download site/assets
           ./godot --headless --path . --import --quit
           ./godot --headless --path . --export-release "Web" site/play/index.html
+          grep -q 'const GODOT_CONFIG =' site/play/index.html
+          ! grep -q '\$GODOT_' site/play/index.html
           cp docs/index.html site/index.html
           cp docs/privacy-policy.html site/privacy-policy.html
           cp assets/icons/app_icon_512.png site/assets/app_icon.png
+          cp assets/ui/loading_showcase.png site/assets/loading_showcase.png
+          cp assets/ui/loading_showcase.png site/play/loading_showcase.png
           cp docs/playstore/assets/feature_graphic_1024x500.png site/assets/feature_graphic.png
 
       - name: Export Shareable Android Test APK
