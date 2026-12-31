@@ -4,11 +4,13 @@
 export.cfg
 export_presets.cfg
 
-# Android signing secrets
+# Android signing secrets & local build outputs
 *.keystore
 *.jks
 *.p12
+*.aab
 *.mobileprovision
+/android/
 
 # IDE
 .vscode/

@@ -160,7 +160,7 @@ func _build_home_screen() -> void:
 
 	# Direct Update pill on left side (symmetrical to Privacy Policy on right)
 	home_update_btn = Button.new()
-	var ver_str := str(ProjectSettings.get_setting("application/config/version", "1.1.0"))
+	var ver_str := str(ProjectSettings.get_setting("application/config/version", "1.0.0"))
 	home_update_btn.text = "↻ Update (v%s)" % ver_str
 	home_update_btn.anchor_left = 0.0
 	home_update_btn.anchor_right = 0.0
@@ -855,7 +855,7 @@ func _build_settings_modal() -> void:
 	)
 	vb.add_child(set_haptic_chk)
 
-	var ver_lbl := _make_label("Version: v%s  •  com.desibrainpuzzle.game" % str(ProjectSettings.get_setting("application/config/version", "1.1.0")), 13, Color("#8aa4d0"), false)
+	var ver_lbl := _make_label("Version: v%s  •  com.desibrainpuzzle.game" % str(ProjectSettings.get_setting("application/config/version", "1.0.0")), 13, Color("#8aa4d0"), false)
 	ver_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(ver_lbl)
 
@@ -1046,7 +1046,7 @@ func _build_privacy_modal() -> void:
 	vb.add_child(ttl)
 
 	var body := _make_label(
-		"Desi Brain Puzzle 3D (v%s)\n\n" % str(ProjectSettings.get_setting("application/config/version", "1.1.0"))
+		"Desi Brain Puzzle 3D (v%s)\n\n" % str(ProjectSettings.get_setting("application/config/version", "1.0.0"))
 		+ "• 100% Offline Gameplay: All 200 levels across 10 worlds, music, and SFX run locally on your device.\n"
 		+ "• Zero Personal Data Collection: We do not collect, sell, or share your personal information, location, or device IDs.\n"
 		+ "• Local Saves Only: Your unlocked levels, stars, and audio settings are stored locally in app storage and can be cleared anytime via Reset Progress.\n"
@@ -1131,7 +1131,8 @@ func show_update_available_modal(info: Dictionary) -> void:
 	var new_ver := str(info.get("version", ""))
 	var cur_ver := str(info.get("current_version", ""))
 	var notes := str(info.get("notes", "Bug fixes and new content."))
-	_pending_update_url = str(info.get("apk_url", ""))
+	var is_play := bool(info.get("is_playstore", OS.has_feature("playstore")))
+	_pending_update_url = str(info.get("update_url", info.get("apk_url", "")))
 	_pending_update_force = bool(info.get("force_update", false))
 
 	if home_update_btn != null:
@@ -1141,30 +1142,33 @@ func show_update_available_modal(info: Dictionary) -> void:
 	update_title_lbl.text = "NEW UPDATE AVAILABLE!"
 	update_version_lbl.text = "v%s  →  v%s" % [cur_ver, new_ver]
 	update_notes_lbl.text = "What's New:\n" + notes
-	update_now_btn.text = "⬇  DOWNLOAD & UPDATE v%s" % new_ver
+	update_now_btn.text = ("▶  UPDATE ON GOOGLE PLAY (v%s)" % new_ver) if is_play else ("⬇  DOWNLOAD & UPDATE v%s" % new_ver)
 	update_later_btn.visible = not _pending_update_force
+	update_later_btn.text = "LATER"
 	_open_modal(update_modal)
 
 
 func show_up_to_date_modal(current_version: String) -> void:
-	_pending_update_url = "https://github.com/dipakpal7408-dev/Desi-Brain-Puzzle/releases/latest/download/DesiBrainPuzzle.apk"
+	var is_play := OS.has_feature("playstore")
+	_pending_update_url = "https://play.google.com/store/apps/details?id=com.desibrainpuzzle.game" if is_play else "https://github.com/dipakpal7408-dev/Desi-Brain-Puzzle/releases/latest/download/DesiBrainPuzzle.apk"
 	_pending_update_force = false
 	update_title_lbl.text = "YOU'RE UP TO DATE!"
 	update_version_lbl.text = "Installed: v%s" % current_version
 	update_notes_lbl.text = "You already have the latest version of Desi Brain Puzzle 3D with all 200 levels, realistic 3D shadows, and Desi-fusion music."
-	update_now_btn.text = "⬇  RE-DOWNLOAD APK"
+	update_now_btn.text = "★  VIEW ON GOOGLE PLAY" if is_play else "⬇  RE-DOWNLOAD APK"
 	update_later_btn.visible = true
 	update_later_btn.text = "OK, CLOSE"
 	_open_modal(update_modal)
 
 
-func show_web_update_modal(current_version: String, apk_url: String) -> void:
-	_pending_update_url = apk_url
+func show_web_update_modal(current_version: String, store_url: String) -> void:
+	var is_play := OS.has_feature("playstore")
+	_pending_update_url = store_url
 	_pending_update_force = false
 	update_title_lbl.text = "LIVE WEB VERSION"
 	update_version_lbl.text = "Active Build: v%s" % current_version
-	update_notes_lbl.text = "The browser version automatically loads the latest update every time you open the link.\n\nTap below if you want to download the Android APK installer for your phone:"
-	update_now_btn.text = "⬇  DOWNLOAD ANDROID APK"
+	update_notes_lbl.text = "The browser version automatically loads the latest update every time you open the link."
+	update_now_btn.text = "▶  OPEN GOOGLE PLAY" if is_play else "⬇  DOWNLOAD ANDROID APK"
 	update_later_btn.visible = true
 	update_later_btn.text = "CLOSE"
 	_open_modal(update_modal)

@@ -24,11 +24,11 @@
   - Rotating Desi mandala backdrop, ambient fireflies, and `CPUParticles3D` escape bursts
   - Smooth touch/mouse **3D Orbit & Pinch-Zoom Camera** + **3D Hint Laser Beam** + full-state **Undo**
 - **Original Desi-Fusion Music & SFX**:
-  - 3 seamless looping synth soundtracks (*Raag Bhupali Heritage*, *Raag Yaman Twilight*, *Cyber Rangoli*) + 10 dynamic SFX (`arrow_escape` pitch-scales with combo streaks!)
+  - 4 seamless looping synth soundtracks (*Raag Bhupali Heritage*, *Raag Yaman Twilight*, *Cyber Rangoli*, *Aryabhata Grandmaster*) + 10 dynamic SFX (`arrow_escape` pitch-scales with combo streaks!)
 - **Pro Modern Mobile UI**:
-  - Live 3D rotating showcase Home Screen, tabbed 100-Level Selector, frosted-glass HUD, live 3-Star precision indicator, animated Level Complete star celebration, 10 Trophies, Settings & Android Back-Button support
+  - Live 3D rotating showcase Home Screen, game-photo loading screen with quick Privacy Policy link, tabbed 200-Level Selector, frosted-glass HUD, live 3-Star precision & Hearts protection, animated Level Complete & Retry modals, 13 Trophies, Settings & Android Back-Button support
 - **Play Store Ready (`docs/playstore/`)**:
-  - Privacy Policy (Markdown + GitHub Pages HTML), Terms of Service, Store Listing copy, Data Safety & Content Rating guides, Android Signing/AAB guide, 14-day Closed Testing checklist, `512x512` App Icon, Adaptive Icons, and `1024x500` Feature Graphic
+  - Target API Level 36 (`Android 16`) signed `.aab` CI workflow (`.github/workflows/build-playstore-aab.yml`), Play-Store-safe in-app update prompt (`https://play.google.com/store/apps/details?id=com.desibrainpuzzle.game`), Privacy Policy, Terms of Service, Store Listing copy, Data Safety & Content Rating guides, `512x512` 3D App Icon, and `1024x500` Feature Graphic
 
 ---
 
@@ -48,8 +48,8 @@
 │   ├── main.gd                 # Top-level coordinator & Android back-button handler
 │   ├── core/                   # SaveManager (JSON) & AudioManager (crossfade + SFX pool)
 │   ├── game/                   # ArrowPiece, StonePillar, ThemePalette, BoardScene3D
-│   ├── levels/level_data.gd    # 100 solver-verified levels
-│   └── ui/                     # UIStyles & MainUI (Home, 100 Levels, HUD, Modals)
+│   ├── levels/level_data.gd    # 200 solver-verified levels
+│   └── ui/                     # UIStyles & MainUI (Home, 200 Levels, HUD, Modals)
 ├── tests/run_tests.gd          # Headless Godot automated test suite
 └── tools/                      # Procedural level solver, audio synth & graphic renderers
 ```
@@ -60,7 +60,7 @@
 
 1. Open `project.godot` in **Godot 4.3+** (tested on **Godot 4.8**).
 2. Press **F5** to play in the interactive portrait mobile window (`450x800` preview scaled from `720x1280`).
-3. Run the automated headless test suite (verifies all 100 levels, undo, hints, star ratings, save/load):
+3. Run the automated headless test suite (verifies all 200 levels, hearts retry, undo, hints, star ratings, save/load, update checker):
    ```bash
    godot --headless --path . --import --quit
    godot --headless --path . --script res://tests/run_tests.gd
@@ -69,7 +69,7 @@
 ## Publishing to Google Play Store
 
 Follow the complete step-by-step guides in [`docs/playstore/`](docs/playstore/):
-1. [`ANDROID_SIGNING_AND_BUILD_GUIDE.md`](docs/playstore/ANDROID_SIGNING_AND_BUILD_GUIDE.md) — Export signed 64-bit `.aab`
+1. [`ANDROID_SIGNING_AND_BUILD_GUIDE.md`](docs/playstore/ANDROID_SIGNING_AND_BUILD_GUIDE.md) — Export signed 64-bit Target API 36 `.aab`
 2. [`PRIVACY_POLICY.md`](docs/playstore/PRIVACY_POLICY.md) — Host `docs/privacy-policy.html` on GitHub Pages
 3. [`PLAY_STORE_LISTING.md`](docs/playstore/PLAY_STORE_LISTING.md) — Title, descriptions, `app_icon_512.png`, `feature_graphic_1024x500.png`
 4. [`DATA_SAFETY_GUIDE.md`](docs/playstore/DATA_SAFETY_GUIDE.md) & [`CONTENT_RATING_AND_TARGET_AUDIENCE.md`](docs/playstore/CONTENT_RATING_AND_TARGET_AUDIENCE.md)

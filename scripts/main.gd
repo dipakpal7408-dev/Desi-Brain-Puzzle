@@ -297,10 +297,13 @@ func _check_for_updates_manually() -> void:
 	update_checker.check_for_updates(true)
 
 
-func _download_apk_update(apk_url: String) -> void:
+func _download_apk_update(update_url: String) -> void:
 	if update_checker != null:
-		update_checker.open_apk_download(apk_url)
-	ui.show_toast("Opening APK download — tap Open when download finishes to update!", true)
+		update_checker.open_update_link(update_url)
+	if OS.has_feature("playstore"):
+		ui.show_toast("Opening Google Play Store to update!", true)
+	else:
+		ui.show_toast("Opening APK download — tap Open when download finishes to update!", true)
 
 
 func _on_update_available(info: Dictionary) -> void:
