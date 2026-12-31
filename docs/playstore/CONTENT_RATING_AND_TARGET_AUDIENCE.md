@@ -1,46 +1,46 @@
-# Content Rating (IARC) & Target Audience Guide
+# Content Rating, Target Audience & App Content Declarations (`v1.0.0`)
 
-Complete these sections in **Play Console -> Policy -> App content** to avoid Families Policy or rating mismatches.
+Complete answers for every form under **Google Play Console -> App content**.
 
 ---
 
 ## 1. Content Rating (IARC Questionnaire)
-
-Go to **App content -> Content rating -> Start questionnaire**:
-- **Email address**: `dipakpal7408@gmail.com`
-- **Category**: **Reference, News, or Educational**? NO -> Choose **Game** (All other games / Puzzle).
-
-**Answer all sensitive content questions as `No`:**
-- Violence (realistic, cartoonish, blood/gore): **No**
-- Fear / Horror: **No**
-- Sexual content / Nudity: **No**
-- Simulated gambling / Real-money gambling / Loot boxes: **No**
-- Profanity / Crude humor: **No**
-- Alcohol, tobacco, or illegal drugs: **No**
-- User-to-user interaction (chat, voice, sharing user content): **No**
-- Shares user physical location with other users: **No**
-- Contains digital purchases / in-app purchases: **No** *(for v1.0.0)*
-- Contains Nazi/swastika or hate symbols: **No** *(Note: geometric mandala rings are decorative octagonal patterns)*
-
-**Expected Ratings:**
-- **IARC / Google Play**: `3+` / `Everyone`
-- **USK**: `0`
-- **PEGI**: `3`
+- **Category:** **Game** (Logic / Puzzle)
+- **All Questionnaire Questions:**
+  - Violence (realistic, fantasy, cartoon)? -> **No**
+  - Sexuality / Nudity? -> **No**
+  - Profanity / Crude Humor? -> **No**
+  - Drugs / Alcohol / Tobacco? -> **No**
+  - Simulated Gambling / Real Gambling / Loot Boxes? -> **No**
+  - Horror / Fear? -> **No**
+  - User-generated content / Social interaction / Chat / Voice? -> **No**
+  - Sharing physical location? -> **No**
+  - Digital purchases / In-app purchases? -> **No**
+  - Unrestricted web access? -> **No** *(Only opens our own static Privacy Policy page or official Google Play listing via system browser on explicit user tap.)*
+- **Expected Resulting Ratings:**
+  - **PEGI:** `3`
+  - **ESRB:** `Everyone (E)`
+  - **IARC Generic / India:** `3+` / `Rated for 3+`
 
 ---
 
 ## 2. Target Audience and Content
+- **Recommended Target Age Groups:** Check **`13–15`**, **`16–17`**, and **`18 and over`**
+  - *Why not under-13 in your initial submission?* Checking age brackets under 13 triggers Google Play's **Designed for Families / Teacher Approved** manual review, which requires strict children's privacy audits and often delays first approvals by extra days. Because logic puzzles naturally appeal to teens and adults (`13+`), selecting `13–15`, `16–17`, and `18+` gets clean **PEGI 3 / Everyone** content rating WITHOUT extra Families Policy rejection traps.
+- **Could your store listing unintentionally appeal to children?** -> Select **`No`** *(Store listing uses dark indigo glassmorphism, clean 3D geometric arrows, and mentions "brain", "logic", "grandmaster" — no cartoon mascots or kids' imagery).*
 
-Go to **App content -> Target audience and content**:
+---
 
-> **IMPORTANT PLAY STORE TIP FOR SOLO/NEW DEVELOPERS:**
-> If you select age bands under 13 (e.g., `5 and under`, `6-8`, `9-12`), Google enforces the **Designed for Families** review program, which imposes stricter visual/ad/privacy rules and manual review delays.
-> If your puzzle game is aimed at teens & adults as a brain-training game, select:
-> - **`13-15`**
-> - **`16-17`**
-> - **`18 and over`**
->
-> **Store listing check ("Could your store listing unintentionally appeal to children?"):**
-> Select **`No`** (our store listing uses clean adult/teen brain-puzzle language like *"Chanakya Mind"*, *"3D logic arenas"*, and *"modern strategy"*, avoiding cartoon mascots or kid-targeted phrasing).
+## 3. Government Apps
+- **Is your app developed by or on behalf of a government?** -> **`No`**
 
-*(If you explicitly want children under 13 in your target audience, you may select all ages, since v1.0.0 is 100% offline with zero ads and zero data collection — just be ready to answer the Families Policy self-certification confirming no behavioral ads or external links without a parental gate.)*
+---
+
+## 4. Financial Features
+- **Does your app offer any financial services or features (banking, loans, crypto, payments, trading, wallets)?** -> **`My app doesn't provide any financial features`**
+
+---
+
+## 5. Health & News Declarations *(if prompted)*
+- **Health features / medical device:** **`My app doesn't have any health features`**
+- **News app:** **`No`**

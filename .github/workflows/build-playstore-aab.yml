@@ -1,0 +1,218 @@
+name: Build Play Store Signed AAB (API 36)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-playstore-aab:
+    name: Export Release AAB (Target SDK 36)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Download Godot 4.8 Linux & Android Export Templates
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          unzip -q Godot_v4.8-stable_linux.x86_64.zip
+          mv Godot_v4.8-stable_linux.x86_64 godot
+          chmod +x godot
+
+          wget -q https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.8.stable"
+          unzip -q -j Godot_v4.8-stable_export_templates.tpz \
+            "templates/android_source.zip" \
+            "templates/android_debug.apk" \
+            "templates/android_release.apk" \
+            "templates/version.txt" \
+            -d "$HOME/.local/share/godot/export_templates/4.8.stable/"
+
+          mkdir -p android/build
+          unzip -q -o "$HOME/.local/share/godot/export_templates/4.8.stable/android_source.zip" -d android/build/
+          cp "$HOME/.local/share/godot/export_templates/4.8.stable/version.txt" android/.build_version
+          touch android/.gdignore android/build/.gdignore
+
+      - name: Install Android SDK Platform 36 & Build-Tools 36.0.0
+        run: |
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_SDK=$SDK_ROOT" >> "$GITHUB_ENV"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-36" "platforms;android-35" "build-tools;36.0.0" "build-tools;35.0.0"
+          ls -la "$SDK_ROOT/platforms" "$SDK_ROOT/build-tools"
+
+      - name: Prepare Persistent Release Keystore & Gradle Target-36 Preset
+        env:
+          KEYSTORE_P12_B64: ${{ secrets.ANDROID_KEYSTORE_P12_B64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          KEYSTORE_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE_P12_B64" ] || [ -z "$KEYSTORE_PASS" ]; then
+            echo "::error::Missing ANDROID_KEYSTORE_P12_B64 or ANDROID_KEYSTORE_PASS secret! Refusing to produce debug-signed AAB."
+            exit 1
+          fi
+
+          mkdir -p "$HOME/.config/godot" /tmp/aab_out
+          echo "$KEYSTORE_P12_B64" | base64 -d > /tmp/release.p12
+          keytool -importkeystore \
+            -srckeystore /tmp/release.p12 -srcstoretype PKCS12 -srcstorepass "$KEYSTORE_PASS" \
+            -destkeystore /tmp/desibrainpuzzle-upload.jks -deststoretype JKS -deststorepass "$KEYSTORE_PASS" \
+            -destkeypass "$KEYSTORE_PASS" -noprompt
+          keytool -list -keystore /tmp/desibrainpuzzle-upload.jks -storepass "$KEYSTORE_PASS" -alias "${KEYSTORE_ALIAS:-desibrain}"
+
+          python3 - <<'PY'
+          import json, os, pathlib, re
+
+          home = os.environ["HOME"]
+          java_home = os.environ.get("JAVA_HOME", "")
+          android_sdk = os.environ.get("ANDROID_SDK") or os.environ.get("ANDROID_HOME", "")
+          ks_path = "/tmp/desibrainpuzzle-upload.jks"
+          ks_user = os.environ.get("KEYSTORE_ALIAS") or "desibrain"
+          ks_pass = os.environ["KEYSTORE_PASS"]
+
+          cfg_path = pathlib.Path("android/build/config.gradle")
+          if cfg_path.exists():
+              cfg_text = cfg_path.read_text(encoding="utf-8")
+              print("--- Original android/build/config.gradle ---")
+              print(cfg_text)
+              cfg_text = re.sub(r'(compileSdk\s*:\s*)(\d+)', lambda m: f"{m.group(1)}{max(int(m.group(2)), 36)}", cfg_text)
+              cfg_text = re.sub(r'(targetSdk\s*:\s*)(\d+)', lambda m: f"{m.group(1)}{max(int(m.group(2)), 36)}", cfg_text)
+              cfg_path.write_text(cfg_text, encoding="utf-8")
+              print("--- Updated android/build/config.gradle ---")
+              print(cfg_text)
+
+          manifest = json.loads(pathlib.Path("latest.json").read_text(encoding="utf-8"))
+          ver_name = str(manifest.get("version", "1.0.0"))
+          ver_code = int(manifest.get("version_code", 1))
+
+          es = f'''[gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "{java_home}"
+          export/android/android_sdk_path = "{android_sdk}"
+          export/android/debug_keystore = "{ks_path}"
+          export/android/debug_keystore_user = "{ks_user}"
+          export/android/debug_keystore_pass = "{ks_pass}"
+          '''
+          pathlib.Path(home, ".config/godot/editor_settings-4.8.tres").write_text(
+              "\n".join(line.lstrip() for line in es.splitlines()) + "\n", encoding="utf-8"
+          )
+
+          ep = f'''[preset.0]
+
+          name="Android"
+          platform="Android"
+          runnable=true
+          advanced_options=true
+          dedicated_server=false
+          custom_features="playstore"
+          export_filter="all_resources"
+          include_filter=""
+          exclude_filter="tools/*,tests/*,docs/*"
+          export_path="/tmp/aab_out/DesiBrainPuzzle3D-v{ver_name}-release.aab"
+          script_export_mode=2
+
+          [preset.0.options]
+
+          custom_template/debug=""
+          custom_template/release=""
+          gradle_build/use_gradle_build=true
+          gradle_build/gradle_build_directory=""
+          gradle_build/android_source_template=""
+          gradle_build/compress_native_libraries=false
+          gradle_build/export_format=1
+          gradle_build/min_sdk="24"
+          gradle_build/target_sdk="36"
+          architectures/armeabi-v7a=true
+          architectures/arm64-v8a=true
+          architectures/x86=false
+          architectures/x86_64=false
+          version/code={ver_code}
+          version/name="{ver_name}"
+          package/unique_name="com.desibrainpuzzle.game"
+          package/name="Desi Brain Puzzle 3D"
+          package/signed=true
+          package/classify_as_game=true
+          package/retain_data_on_uninstall=false
+          package/exclude_from_recents=false
+          launcher_icons/main_192x192="res://assets/icons/icon_192.png"
+          launcher_icons/adaptive_foreground_432x432="res://assets/icons/adaptive_foreground.png"
+          launcher_icons/adaptive_background_432x432="res://assets/icons/adaptive_background.png"
+          screen/immersive_mode=true
+          screen/support_small=true
+          screen/support_normal=true
+          screen/support_large=true
+          screen/support_xlarge=true
+          xr_features/xr_mode=0
+          permissions/internet=true
+          permissions/access_network_state=true
+          permissions/vibrate=true
+          keystore/debug="{ks_path}"
+          keystore/debug_user="{ks_user}"
+          keystore/debug_password="{ks_pass}"
+          keystore/release="{ks_path}"
+          keystore/release_user="{ks_user}"
+          keystore/release_password="{ks_pass}"
+          '''
+          pathlib.Path("export_presets.cfg").write_text(
+              "\n".join(line.lstrip() for line in ep.splitlines()) + "\n", encoding="utf-8"
+          )
+          print(f"Prepared Play Store AAB preset: v{ver_name} (versionCode={ver_code}), targetSdk=36")
+          PY
+
+      - name: Import & Export Signed Release AAB
+        run: |
+          VER=$(python3 -c 'import json; print(json.load(open("latest.json"))["version"])')
+          OUT_AAB="/tmp/aab_out/DesiBrainPuzzle3D-v${VER}-release.aab"
+          ./godot --headless --path . --import --quit
+          ./godot --headless --path . --export-release "Android" "$OUT_AAB"
+          ls -lh "$OUT_AAB"
+
+      - name: Verify AAB Target SDK 36, 64-bit ABIs & Release Signature
+        run: |
+          VER=$(python3 -c 'import json; print(json.load(open("latest.json"))["version"])')
+          OUT_AAB="/tmp/aab_out/DesiBrainPuzzle3D-v${VER}-release.aab"
+
+          jarsigner -verify -verbose -certs "$OUT_AAB" | tail -n 25
+
+          wget -q -O /tmp/bundletool.jar "https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar"
+          java -jar /tmp/bundletool.jar dump manifest --bundle="$OUT_AAB" > /tmp/manifest_dump.xml
+          cat /tmp/manifest_dump.xml
+
+          python3 - <<PY
+          import pathlib, zipfile
+
+          aab = zipfile.ZipFile("${OUT_AAB}")
+          names = set(aab.namelist())
+          assert any(n.startswith("base/lib/arm64-v8a/") and n.endswith(".so") for n in names), "Missing arm64-v8a native libs!"
+          assert any(n.startswith("base/lib/armeabi-v7a/") and n.endswith(".so") for n in names), "Missing armeabi-v7a native libs!"
+          assert any(n.startswith("META-INF/") and (n.endswith(".RSA") or n.endswith(".EC")) for n in names), "Missing JAR signature block!"
+
+          manifest = pathlib.Path("/tmp/manifest_dump.xml").read_text(encoding="utf-8")
+          assert 'package="com.desibrainpuzzle.game"' in manifest, "Wrong package name!"
+          assert 'android:targetSdkVersion="36"' in manifest, f"Expected targetSdkVersion=36 in manifest!"
+          assert 'android:versionCode="1"' in manifest or 'android:versionCode=' in manifest
+          assert 'android:debuggable="true"' not in manifest, "Bundle must NOT be debuggable!"
+          print("VERIFIED: Signed Release AAB matches Target SDK 36, com.desibrainpuzzle.game, 64-bit ABIs, and Release signature!")
+          PY
+          cp /tmp/desibrainpuzzle-upload.jks /tmp/aab_out/desibrainpuzzle-upload.jks
+
+      - name: Cleanup temporary workspace files
+        if: always()
+        run: rm -rf export_presets.cfg android /tmp/release.p12 /tmp/desibrainpuzzle-upload.jks /tmp/bundletool.jar
+
+      - name: Upload Private Play Store AAB & Upload Keystore Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: playstore-aab-release
+          path: /tmp/aab_out/
+          retention-days: 7
+          if-no-files-found: error

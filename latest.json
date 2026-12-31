@@ -1,8 +1,9 @@
 {
-  "version": "1.1.0",
-  "version_code": 2,
+  "version": "1.0.0",
+  "version_code": 1,
+  "play_store_url": "https://play.google.com/store/apps/details?id=com.desibrainpuzzle.game",
   "apk_url": "https://github.com/dipakpal7408-dev/Desi-Brain-Puzzle/releases/latest/download/DesiBrainPuzzle.apk",
   "fallback_apk_url": "https://dipakpal7408-dev.github.io/Desi-Brain-Puzzle/download/DesiBrainPuzzle3D.apk",
   "force_update": false,
-  "notes": "200 verified 3D levels across 10 Desi worlds, realistic 3D soft shadows & ACES lighting, Hearts Retry on every level, game-photo loading screen, and direct one-tap in-app updates!"
+  "notes": "Desi Brain Puzzle 3D v1.0.0 — 200 verified 3D levels across 10 Desi worlds, realistic 3D soft shadows & ACES lighting, Hearts Retry on every level, game-photo loading screen, and original Desi-fusion music!"
 }

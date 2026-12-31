@@ -1,36 +1,30 @@
-# Google Play Console — Data Safety Guide
+# Google Play Data Safety Form Guide — Desi Brain Puzzle 3D (`v1.0.0`)
 
-Follow these exact answers in **Play Console -> Policy -> App content -> Data safety** for **Desi Brain Puzzle 3D v1.0.0** (offline, no ads, no analytics).
+Use these exact answers under **Play Console -> Policy and programs -> App content -> Data safety**.
 
-> **CRITICAL POLICY RULE:** Your Data Safety form MUST match the actual APK/AAB SDKs and code in your release! Because v1.0.0 has zero network/analytics/ad SDKs, answering "No" below is 100% accurate and passes automated Google Play static checks.
-
----
-
-## 1. Exact Answers for v1.0.0 (Offline, Ad-Free Build)
-
-1. **Overview / Data collection & security**
-   - *Does your app collect or share any of the required user data types?*
-     - Select: **`No`**
-   - *Is all of the user data collected by your app encrypted in transit?*
-     - (Skipped automatically when "No" is selected; if prompted for future forms, N/A since zero network transmission occurs.)
-   - *Do you provide a way for users to request that their data is deleted?*
-     - (Not applicable when zero data is collected; additionally, users can delete local save data via **Settings -> Reset Progress**.)
-
-2. **Privacy Policy Link**
-   - **URL**: `https://dipakpal7408-dev.github.io/Desi-Brain-Puzzle/privacy-policy.html`
-   - Make sure GitHub Pages (`/docs`) is enabled BEFORE submitting for review so Google's crawler receives HTTP `200 OK`!
+> **Important Consistency Rule:** Google Play's automated scanner inspects every permission and embedded library inside your `.aab`. Notice that v1.0.0 declares `INTERNET` & `ACCESS_NETWORK_STATE` solely for an **anonymous read-only GET request** to static `latest.json` (which sends **zero** user/device fields and stores zero logs). Because zero user data is collected, transmitted off-device as personal/device metrics, or shared with third parties, answer **"No"** to collection and sharing!
 
 ---
 
-## 2. Appendix: If You Add Google AdMob in a Future Update (v1.1+)
+## Step-by-Step Answers in Play Console (`v1.0.0`)
 
-If you later integrate the Google Mobile Ads SDK (`AdMob`), **DO NOT** keep Data Safety set to "No" — Google Play will reject the update! Instead, update Data Safety before submitting v1.1:
-- **Does your app collect or share any of the required user data types?** -> **`Yes`**
-- Declare the data types collected by the Google Mobile Ads SDK:
-  - **Location -> Approximate location**: Collected & Shared (Advertising/Marketing, Analytics, Fraud prevention)
-  - **App activity -> App interactions**: Collected & Shared (Analytics, Advertising)
-  - **App info and performance -> Crash logs / Diagnostics**: Collected (Analytics, Functionality)
-  - **Device or other IDs -> Advertising ID**: Collected & Shared (Advertising/Marketing)
-- Declare **Encrypted in transit = Yes** (AdMob uses HTTPS/TLS).
-- Declare **Ads = Yes** under *App content -> Ads*.
-- Update `docs/privacy-policy.html` to include Google AdMob's privacy disclosures (`https://policies.google.com/technologies/ads`).
+1. **Overview — Does your app collect or share any of the required user data types?**
+   - Answer: **`No`**
+   - *(Reason: No login, no analytics SDK, no ad SDK, no crash telemetry SDK, no server upload. All level progress and settings remain locally inside the device's `user://save_data.json`. The optional update check performs a read-only GET of `latest.json` without sending device/user data.)*
+
+2. **Is all of the user data collected by your app encrypted in transit?** *(Only shown if you expand technical details)*
+   - All optional version-check requests (`latest.json`) and Privacy Policy / Play Store links use **HTTPS**.
+
+3. **Do you provide a way for users to request that their data is deleted?**
+   - N/A when `No data collected` is selected. Users can also reset all local progress anytime inside the game (**Settings → Reset Progress**) or uninstall the app.
+
+4. **Data types checklist:**
+   - Location, Personal info, Financial info, Health & fitness, Messages, Photos/videos, Audio files, Files/docs, Calendar, Contacts, App activity, Web browsing, App info & performance, Device or other IDs -> **All unchecked (`No`)**.
+
+---
+
+## Future Warning (When You Release v1.1+ With Ads or Analytics)
+If you add **Google AdMob** or **Firebase Analytics** in a future update:
+1. Switch **"Does your app collect or share user data?"** to **`Yes`** BEFORE submitting that update.
+2. Declare **Device or other IDs**, **Approximate location**, and **App interactions** as collected/shared by the ad SDK.
+3. Update `docs/privacy-policy.html` first so the hosted policy matches your bundle.

@@ -4,12 +4,13 @@ class_name UpdateChecker
 # Checks public release manifests without touching user://save_data.json.
 const PRIMARY_MANIFEST_URL := "https://dipakpal7408-dev.github.io/Desi-Brain-Puzzle/latest.json"
 const FALLBACK_MANIFEST_URL := "https://raw.githubusercontent.com/dipakpal7408-dev/Desi-Brain-Puzzle/main/latest.json"
+const DEFAULT_PLAY_STORE_URL := "https://play.google.com/store/apps/details?id=com.desibrainpuzzle.game"
 const DEFAULT_APK_URL := "https://github.com/dipakpal7408-dev/Desi-Brain-Puzzle/releases/latest/download/DesiBrainPuzzle.apk"
 
 signal update_available(info: Dictionary)
 signal up_to_date(current_version: String, is_manual: bool)
 signal check_failed(reason: String, is_manual: bool)
-signal web_platform_notice(current_version: String, apk_url: String)
+signal web_platform_notice(current_version: String, store_url: String)
 
 var http: HTTPRequest
 var is_checking := false
@@ -25,8 +26,12 @@ func _ready() -> void:
 	http.request_completed.connect(_on_manifest_received)
 
 
+static func is_playstore_build() -> bool:
+	return OS.has_feature("playstore")
+
+
 static func get_current_version() -> String:
-	return str(ProjectSettings.get_setting("application/config/version", "1.1.0"))
+	return str(ProjectSettings.get_setting("application/config/version", "1.0.0"))
 
 
 static func compare_versions(latest: String, current: String) -> int:
@@ -47,7 +52,7 @@ func check_for_updates(manual: bool = false) -> void:
 	var cur := get_current_version()
 	if OS.has_feature("web"):
 		if manual:
-			web_platform_notice.emit(cur, DEFAULT_APK_URL)
+			web_platform_notice.emit(cur, DEFAULT_PLAY_STORE_URL if is_playstore_build() else DEFAULT_APK_URL)
 		return
 
 	if OS.has_feature("editor"):
@@ -109,33 +114,45 @@ func _on_manifest_received(result: int, response_code: int, _headers: PackedStri
 		up_to_date.emit(str(info.get("current_version", get_current_version())), was_manual)
 
 
-func process_manifest_bytes(body: PackedByteArray) -> Dictionary:
+func process_manifest_bytes(body: PackedByteArray, force_playstore: bool = false) -> Dictionary:
 	var parsed = JSON.parse_string(body.get_string_from_utf8())
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return {}
 
 	var current_version := get_current_version()
 	var latest_version := str(parsed.get("version", current_version)).strip_edges()
+	var use_play := force_playstore or is_playstore_build()
+
+	var play_url := str(parsed.get("play_store_url", DEFAULT_PLAY_STORE_URL)).strip_edges()
+	if play_url.is_empty() or not play_url.begins_with("https://play.google.com/"):
+		play_url = DEFAULT_PLAY_STORE_URL
+
 	var apk_url := str(parsed.get("apk_url", DEFAULT_APK_URL)).strip_edges()
 	if apk_url.is_empty() or not (apk_url.begins_with("https://") or apk_url.begins_with("http://")):
 		apk_url = DEFAULT_APK_URL
 
-	var fallback_url := str(parsed.get("fallback_apk_url", "")).strip_edges()
+	# Play Store builds NEVER link to external APK files (strict Google Play policy compliance).
+	var target_url := play_url if use_play else apk_url
+	var fallback_url := "" if use_play else str(parsed.get("fallback_apk_url", "")).strip_edges()
 	var has_update := compare_versions(latest_version, current_version) > 0
 
 	return {
 		"has_update": has_update,
+		"is_playstore": use_play,
 		"current_version": current_version,
 		"version": latest_version,
 		"notes": str(parsed.get("notes", "Bug fixes, new levels, and improvements.")),
-		"apk_url": apk_url,
+		"update_url": target_url,
+		"apk_url": target_url,
+		"play_store_url": play_url,
 		"fallback_apk_url": fallback_url,
 		"force_update": bool(parsed.get("force_update", false)),
 	}
 
 
-func open_apk_download(url: String = "") -> void:
+func open_update_link(url: String = "") -> void:
 	var target := url.strip_edges()
 	if target.is_empty():
-		target = str(latest_update_info.get("apk_url", DEFAULT_APK_URL))
+		var default_url := DEFAULT_PLAY_STORE_URL if is_playstore_build() else DEFAULT_APK_URL
+		target = str(latest_update_info.get("update_url", default_url))
 	OS.shell_open(target)

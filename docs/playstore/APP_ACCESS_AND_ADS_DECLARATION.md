@@ -1,15 +1,27 @@
-# App Access, Ads & Special Declarations Guide
+# App Access, Ads & Permissions Declaration (`v1.0.0`)
 
-Complete every remaining card inside **Play Console -> Policy -> App content** so no checklist item stays incomplete:
+Use these exact selections in **Google Play Console -> App content**.
 
-| Section in Play Console | Exact Answer for v1.0.0 | Notes |
-| :--- | :--- | :--- |
-| **App access** | **All functionality in my app is available without any access restrictions** | There is no login screen, paywall, or locked demo mode. Reviewers can tap `PLAY LEVEL 1` immediately. |
-| **Ads** | **No, my app does not contain ads** | Accurate for v1.0.0. If you integrate AdMob later, flip this to **Yes** before uploading the update. |
-| **News apps** | **No** | It is a puzzle game, not a news publisher. |
-| **COVID-19 contact tracing / status apps** | **My app is not a publicly available COVID-19 contact tracing or status app** | Standard declaration. |
-| **Data safety** | **No user data collected or shared** | See `DATA_SAFETY_GUIDE.md`. |
-| **Government apps** | **No** | Independent developer release. |
-| **Financial features** | **My app doesn't provide any financial features** | No banking, crypto, loans, or real-money transactions. |
-| **Health** | **My app does not have any health features** | Puzzle game only. |
-| **Advertising ID** | **No** *(Does your app use advertising ID? -> No)* | Enabled automatically when no Ad SDK is present. Note: In Godot Android export, keep `Access Network State` / `Internet` unchecked in `export_presets.cfg` if you don't need them! |
+---
+
+## 1. App Access
+- **Question:** Are parts of your app restricted (login credentials, membership, location locks)?
+- **Selection:** **`All functionality in my app is available without any access restrictions`**
+- *Note:* All 200 levels unlock naturally through free offline progression; zero accounts, logins, paywalls, or geo-locks exist.
+
+---
+
+## 2. Ads Declaration
+- **Question:** Does your app contain ads?
+- **Selection:** **`No, my app does not contain ads`**
+- *Critical Warning:* `v1.0.0` contains zero ad SDKs (`com.google.android.gms.ads` is absent), so **"No"** is strictly accurate. **Do NOT leave this as "No" if you add AdMob or Unity Ads in a later version** — flip it to `Yes` before uploading any ad-enabled `.aab`.
+
+---
+
+## 3. Android Permissions Manifest Summary (`com.desibrainpuzzle.game`)
+Only three standard, low-risk permissions are declared:
+- `android.permission.INTERNET` — Optional read-only HTTP GET of static `https://dipakpal7408-dev.github.io/Desi-Brain-Puzzle/latest.json` to alert players when a newer release exists on Google Play, plus opening the hosted Privacy Policy link when tapped.
+- `android.permission.ACCESS_NETWORK_STATE` — Checks network availability before attempting the optional manifest fetch so offline players see zero errors.
+- `android.permission.VIBRATE` — Optional haptic feedback on arrow taps and clears (toggleable in Settings).
+
+Zero sensitive permissions (`CAMERA`, `RECORD_AUDIO`, `ACCESS_FINE_LOCATION`, `READ_CONTACTS`, `READ_EXTERNAL_STORAGE`, `REQUEST_INSTALL_PACKAGES`) are requested or included.

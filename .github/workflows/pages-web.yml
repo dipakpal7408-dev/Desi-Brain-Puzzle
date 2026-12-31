@@ -68,8 +68,8 @@ jobs:
           android_home = os.environ.get("ANDROID_SDK_ROOT") or os.environ.get("ANDROID_HOME", "")
 
           manifest = json.loads(pathlib.Path("latest.json").read_text(encoding="utf-8"))
-          ver_name = str(manifest.get("version", "1.1.0"))
-          ver_code = int(manifest.get("version_code", 2))
+          ver_name = str(manifest.get("version", "1.0.0"))
+          ver_code = int(manifest.get("version_code", 1))
 
           use_rel = os.path.exists("/tmp/release.jks")
           rel_ks = "/tmp/release.jks" if use_rel else "/tmp/debug.keystore"
